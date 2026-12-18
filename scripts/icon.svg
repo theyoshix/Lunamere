@@ -1,13 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Lunamere's mark: a crescent moon wearing Lunaris's cat ears. The app
+       icon is generated from this (npx tauri icon scripts/icon.svg). The tray
+       has its own, simpler moon: tray-icon.svg. -->
   <defs>
-    <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2d9b"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
-    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#2563eb"/></linearGradient>
-    <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset="1" stop-color="#f97316"/></linearGradient>
-    <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1733"/>
+      <stop offset="1" stop-color="#0a0914"/>
+    </linearGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#c9bcff"/>
+    </linearGradient>
+    <mask id="shadow">
+      <rect width="512" height="512" fill="#fff"/>
+      <circle cx="308" cy="320" r="112" fill="#000"/>
+    </mask>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#0b0716"/>
-  <rect x="64" y="64" width="236" height="236" rx="40" fill="url(#a)"/>
-  <rect x="320" y="64" width="128" height="128" rx="32" fill="url(#b)"/>
-  <rect x="320" y="212" width="128" height="236" rx="32" fill="url(#c)"/>
-  <rect x="64" y="320" width="236" height="128" rx="32" fill="url(#d)"/>
+  <rect width="512" height="512" rx="112" fill="url(#tile)"/>
+  <g fill="url(#moon)" mask="url(#shadow)">
+    <circle cx="256" cy="280" r="136"/>
+    <path d="M136 232 Q124 144 140 80 Q192 112 236 156 Z"/>
+    <path d="M376 232 Q388 144 372 80 Q320 112 276 156 Z"/>
+  </g>
 </svg>

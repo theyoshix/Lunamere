@@ -7,10 +7,12 @@ use crate::settings::CloseBehavior;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     AppHandle, Manager, PhysicalPosition,
+    image::Image,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
 
 const ID: &str = "hub";
+const TRAY_ICON: &[u8] = include_bytes!("../icons/tray.png");
 
 /// Set once the main window has been shown, by the page or the startup fallback.
 pub static SHOWN: AtomicBool = AtomicBool::new(false);
@@ -36,8 +38,15 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
             }
         }
     });
-    if let Some(icon) = app.default_window_icon() {
-        tray = tray.icon(icon.clone());
+    // Its own icon: the plain moon (scripts/tray-icon.svg). The app icon's
+    // cat ears blur into a spiky shape at tray size.
+    match Image::from_bytes(TRAY_ICON) {
+        Ok(icon) => tray = tray.icon(icon),
+        Err(_) => {
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+        }
     }
     tray.build(app)?;
     Ok(())
