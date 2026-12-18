@@ -1,4 +1,5 @@
 mod apps;
+mod hub_update;
 mod settings;
 mod tray;
 mod webview;
@@ -91,6 +92,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         // Rust only too (apps::pick_library).
         .plugin(tauri_plugin_dialog::init())
+        // Rust only too (hub_update). Every update must carry Lunamere's signature.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_denylist(&["tray-menu"])
@@ -105,6 +108,8 @@ pub fn run() {
             app.manage(SettingsState(Mutex::new(loaded)));
             app.manage(apps::load(&handle));
             apps::watch(handle.clone());
+            app.manage(hub_update::HubUpdateState::default());
+            hub_update::watch(handle.clone());
 
             for label in ["main", "tray-menu"] {
                 if let Some(w) = app.get_webview_window(label) {
@@ -151,7 +156,9 @@ pub fn run() {
             apps::pick_library,
             apps::data_report,
             apps::clear_cache,
-            apps::delete_data
+            apps::delete_data,
+            hub_update::hub_update,
+            hub_update::install_hub_update
         ])
         .run(tauri::generate_context!())
         .expect("error while running the hub");

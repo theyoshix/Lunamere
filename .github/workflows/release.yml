@@ -1,0 +1,81 @@
+# Builds Lunamere's Windows installer and publishes it as a DRAFT GitHub
+# release, with the update files the hub checks for: a signed installer and
+# latest.json. Review the draft, then publish it as a full release (not a
+# pre-release): only the latest full release reaches the hub's updater.
+#
+# Start it from the Actions tab (Run workflow) and write what's new in its
+# "notes" box; they go into latest.json. A pushed tag like v0.2.0 also starts
+# it, with placeholder notes. The version comes from package.json: bump it
+# (and Cargo.toml's) first.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   TAURI_SIGNING_PRIVATE_KEY           the updater's private key (the file's contents)
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  its password
+
+name: Release Lunamere (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: What's new in this version
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install
+        run: npm ci
+
+      - name: Check
+        run: |
+          npm run typecheck
+          npm run lint
+          cargo test --manifest-path src-tauri/Cargo.toml
+
+      # An update the hub can't verify would never install: stop here instead.
+      - name: Check the updater key is set up
+        shell: pwsh
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          $conf = Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          if (-not $conf.plugins.updater.pubkey) { throw 'plugins.updater.pubkey is empty in tauri.conf.json' }
+          if (-not $env:KEY) { throw 'The TAURI_SIGNING_PRIVATE_KEY secret is missing' }
+
+      - name: Build and draft the release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          args: --config src-tauri/tauri.release.conf.json
+          tagName: v__VERSION__
+          releaseName: Lunamere __VERSION__
+          releaseBody: ${{ inputs.notes || 'Bug fixes and improvements.' }}
+          releaseDraft: true
+          prerelease: false
+          includeUpdaterJson: true
+          updaterJsonPreferNsis: true

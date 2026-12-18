@@ -182,6 +182,17 @@ fn is_busy(app: &AppHandle, id: &str) -> bool {
     app.state::<AppsState>().busy.lock().unwrap().contains_key(id)
 }
 
+/// Whether an install or uninstall is under way: restarting the hub then
+/// would leave it half done.
+pub fn any_installing(app: &AppHandle) -> bool {
+    app.state::<AppsState>()
+        .busy
+        .lock()
+        .unwrap()
+        .values()
+        .any(|b| matches!(b, Busy::Installing { .. } | Busy::Uninstalling))
+}
+
 #[tauri::command]
 pub fn launch_app(app: AppHandle, id: String) -> Result<(), String> {
     let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;

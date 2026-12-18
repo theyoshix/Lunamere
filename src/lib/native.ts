@@ -82,3 +82,12 @@ export const dataReport = (id: string) => invoke<DataReport>('data_report', { id
 export const clearCache = (id: string) => invoke<number>('clear_cache', { id })
 /** Caches deleted, the rest to the Recycle Bin. `legacy`: earlier versions' folders. Returns bytes freed. */
 export const deleteData = (id: string, legacy: boolean) => invoke<number>('delete_data', { id, legacy })
+
+// The hub's own updates (src-tauri/src/hub_update.rs).
+export const HUB_UPDATE_READY = 'hub-update-ready'
+export interface HubUpdate {
+  version: string
+  notes: string | null
+}
+export const hubUpdate = () => invoke<HubUpdate | null>('hub_update')
+export const installHubUpdate = () => invoke<void>('install_hub_update')

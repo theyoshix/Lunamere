@@ -112,6 +112,11 @@ mockIPC(
         return { ...settings }
       case 'plugin:window|is_maximized':
         return false
+      // Add ?update to the address to see the "Update ready" chip.
+      case 'hub_update':
+        return new URLSearchParams(location.search).has('update') ? { version: '0.2.0', notes: null } : null
+      case 'install_hub_update':
+        return new Promise((_, reject) => setTimeout(() => reject('The browser preview can\'t restart.'), 900))
       default:
         console.info('[browser mock]', cmd, args)
         return null

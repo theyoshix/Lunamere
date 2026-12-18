@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { closeMain, type CloseBehavior } from '@/lib/native'
 import { Logo } from './Logo'
 import styles from './TitleBar.module.css'
+import { UpdateChip } from './UpdateChip'
 
 export function TitleBar({ closeBehavior, onOpenSettings }: { closeBehavior: CloseBehavior | null; onOpenSettings: () => void }) {
   const win = getCurrentWindow()
@@ -26,6 +27,7 @@ export function TitleBar({ closeBehavior, onOpenSettings }: { closeBehavior: Clo
       </div>
 
       <div className={styles.controls}>
+        <UpdateChip />
         <button className={styles.button} data-tip="Settings" aria-label="Settings" onClick={onOpenSettings}>
           <Settings2 size={16} />
         </button>
