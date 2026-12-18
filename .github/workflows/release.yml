@@ -4,9 +4,10 @@
 # pre-release): only the latest full release reaches the hub's updater.
 #
 # Start it from the Actions tab (Run workflow) and write what's new in its
-# "notes" box; they go into latest.json. A pushed tag like v0.2.0 also starts
-# it, with placeholder notes. The version comes from package.json: bump it
-# (and Cargo.toml's) first.
+# "notes" box; they go into latest.json. The version comes from package.json:
+# bump it (and Cargo.toml's) first. Only a run starts it: publishing the draft
+# creates the version's tag, and a tag trigger would build the same version
+# again.
 #
 # Secrets (Settings → Secrets and variables → Actions):
 #   TAURI_SIGNING_PRIVATE_KEY           the updater's private key (the file's contents)
@@ -21,8 +22,6 @@ on:
         description: What's new in this version
         required: true
         type: string
-  push:
-    tags: ['v*']
 
 permissions:
   contents: write
@@ -74,7 +73,7 @@ jobs:
           args: --config src-tauri/tauri.release.conf.json
           tagName: v__VERSION__
           releaseName: Lunamere __VERSION__
-          releaseBody: ${{ inputs.notes || 'Bug fixes and improvements.' }}
+          releaseBody: ${{ inputs.notes }}
           releaseDraft: true
           prerelease: false
           includeUpdaterJson: true
