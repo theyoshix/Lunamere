@@ -1,0 +1,161 @@
+/*
+ * Base styles. Rule: nothing falls back to browser or OS chrome. Native
+ * tooltips, context menus, <select> popups, autofill and spellcheck are
+ * replaced or turned off; what stays native (scrollbars, focus, selection)
+ * is restyled here. scripts/check-chrome.mjs guards the rule in code.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+html {
+  background: var(--bg);
+}
+
+/* Transparent, so the animated .field (z-index -1) shows: a body background
+   would paint over it now that html has one (index.html sets it early). */
+body {
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow: hidden;
+  /* An app, not a page: text is only selectable where it's meant to be. */
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  user-select: text;
+}
+
+img,
+a {
+  -webkit-user-drag: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--border-bright);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* The animated field behind everything. */
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg);
+}
+.field::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  opacity: var(--bg-field-opacity);
+  background:
+    radial-gradient(40% 35% at 20% 25%, var(--bg-field-a), transparent 70%),
+    radial-gradient(35% 40% at 80% 30%, var(--bg-field-b), transparent 70%),
+    radial-gradient(45% 40% at 50% 85%, var(--bg-field-c), transparent 70%);
+  filter: blur(40px);
+  animation: field-drift 26s ease-in-out infinite alternate;
+}
+.field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at 50% 40%, black 30%, transparent 85%);
+}
+
+@keyframes field-drift {
+  0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3%, 4%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(5%, -3%, 0) rotate(-6deg) scale(1.02); }
+}
+
+/* Nothing animates while the window is hidden, minimised or in the tray. */
+html[data-hidden] *,
+html[data-hidden] *::before,
+html[data-hidden] *::after {
+  animation-play-state: paused !important;
+}
+
+/*
+ * Reduced motion: chosen in Settings (data-motion="reduced"), or following
+ * Windows (data-motion="system", the default). "full" animates regardless.
+ */
+html[data-motion='reduced'] *,
+html[data-motion='reduced'] *::before,
+html[data-motion='reduced'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-motion='system'] *,
+  html[data-motion='system'] *::before,
+  html[data-motion='system'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The tray menu's window is transparent around its rounded panel. */
+html[data-view='tray-menu'],
+html[data-view='tray-menu'] body {
+  background: transparent;
+}

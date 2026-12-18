@@ -1,0 +1,310 @@
+/*
+ * The collectable card. Light comes from --px/--py (where the pointer is, as
+ * percentages), --dx/--dy (the same as a pixel offset from centre), --angle
+ * and --hyp (0 at the centre, 1 at the edge). Card.tsx sets them.
+ */
+.card {
+  --r: var(--tile-radius-live, var(--tile-radius));
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  transform-style: preserve-3d;
+  will-change: transform;
+  /* The card's shape decides its layout (see "Shapes" at the end). */
+  container: card / size;
+}
+
+/* --- Back: art, foil, scanlines --- */
+.clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+}
+.scan {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+
+.foil {
+  position: absolute;
+  inset: 0;
+  /* Screen, not color-dodge: dodge only brightens what's already light, so on
+     dark card art the foil all but vanished. Screen adds light on any art. */
+  mix-blend-mode: screen;
+  opacity: calc(0.2 + var(--hyp, 0) * 0.3);
+  pointer-events: none;
+  transition: opacity var(--dur);
+}
+/* Rainbow bands over a fine diagonal sheen. */
+.foil[data-foil='holo'] {
+  background-image:
+    repeating-linear-gradient(115deg, hsl(2 100% 73%) 0%, hsl(53 100% 69%) 5%, hsl(93 100% 69%) 10%, hsl(176 100% 76%) 15%, hsl(228 100% 74%) 20%, hsl(283 100% 73%) 25%, hsl(2 100% 73%) 30%),
+    repeating-linear-gradient(-45deg, rgb(14 21 46) 0%, hsl(180 10% 60%) 3.8%, hsl(180 29% 66%) 4.5%, hsl(180 10% 60%) 5.2%, rgb(14 21 46) 10%, rgb(14 21 46) 12%);
+  background-size: 300% 300%, 220% 220%;
+  background-position: var(--px) var(--py), calc(100% - var(--px)) calc(100% - var(--py));
+  background-blend-mode: hue;
+  filter: brightness(0.85) contrast(1.3) saturate(1.5);
+}
+/* Glitter that shifts against itself, over a soft rainbow. */
+.foil[data-foil='galaxy'] {
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 0.95) 0 0.7px, transparent 1.3px),
+    radial-gradient(circle, rgb(255 210 250 / 0.85) 0 0.6px, transparent 1.1px),
+    radial-gradient(circle, rgb(190 230 255 / 0.85) 0 0.9px, transparent 1.5px),
+    linear-gradient(120deg, hsl(320 85% 62%), hsl(255 85% 66%), hsl(195 90% 62%), hsl(45 95% 62%), hsl(320 85% 62%));
+  background-size: 19px 23px, 31px 29px, 53px 47px, 300% 300%;
+  background-position:
+    calc(var(--dx) * 0.4) calc(var(--dy) * 0.4),
+    calc(var(--dx) * -0.6) calc(var(--dy) * -0.5),
+    calc(var(--dx) * 0.9) calc(var(--dy) * -0.8),
+    var(--px) var(--py);
+  filter: brightness(0.8) contrast(1.3) saturate(1.3);
+}
+/* Fine etched lines, lit in rainbow by the angle of the light. */
+.foil[data-foil='etched'] {
+  background-image:
+    repeating-linear-gradient(60deg, transparent 0 3px, rgb(255 255 255 / 0.55) 3px 4px),
+    conic-gradient(from var(--angle) at var(--px) var(--py), hsl(0 90% 65%), hsl(60 90% 65%), hsl(180 90% 65%), hsl(270 90% 65%), hsl(360 90% 65%));
+  background-blend-mode: multiply;
+  filter: brightness(0.9) saturate(1.4);
+}
+
+/* --- Middle: frame, rim, figure --- */
+.frame {
+  position: absolute;
+  inset: 7px;
+  border-radius: calc(var(--r) - 5px);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  box-shadow:
+    inset 0 0 0 1px rgb(0 0 0 / 0.35),
+    inset 0 0 40px color-mix(in srgb, var(--tile-accent) 22%, transparent);
+  transform: translateZ(8px);
+  pointer-events: none;
+}
+
+/* A rainbow rim, turning with the light. Only the 1.5px border is drawn. */
+.edge {
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: var(--r);
+  background: conic-gradient(from var(--angle), hsl(330 100% 70%), hsl(50 100% 65%), hsl(160 100% 60%), hsl(200 100% 65%), hsl(270 100% 72%), hsl(330 100% 70%));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: calc(0.35 + var(--hyp, 0) * 0.5);
+  transform: translateZ(2px);
+  pointer-events: none;
+}
+
+/*
+ * The figure is clipped at the card's sides and bottom but not its top, so
+ * it can break out above the edge.
+ */
+.figureClip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-40% 0 0 0 round 0 0 var(--r) var(--r));
+  transform: translateZ(34px);
+  pointer-events: none;
+}
+.figure {
+  position: absolute;
+  filter:
+    drop-shadow(0 8px 18px rgb(0 0 0 / 0.55))
+    drop-shadow(0 0 22px color-mix(in srgb, var(--tile-accent) 35%, transparent));
+  user-select: none;
+}
+/* Full-body art: cropped to the upper body; the ears break out above the card. */
+.figureClip[data-pose='full'] .figure {
+  height: 182%;
+  top: -29%;
+  right: 4%;
+}
+/* An emblem: whole, to the right, breaking out a little. */
+.figureClip[data-pose='badge'] .figure {
+  height: 96%;
+  top: -11%;
+  right: 4%;
+}
+
+/* --- Front: text --- */
+.face {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  border-radius: var(--r);
+  transform: translateZ(52px);
+  pointer-events: none;
+}
+/* Shade behind the text, so it reads over any art. */
+.face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(to top, rgb(4 2 10 / 0.75), transparent 58%);
+}
+.face[data-has-figure]::before {
+  background:
+    linear-gradient(to top, rgb(4 2 10 / 0.8), transparent 55%),
+    linear-gradient(to right, rgb(4 2 10 / 0.55), transparent 50%);
+}
+
+.top {
+  position: absolute;
+  top: clamp(10px, 7cqmin, 30px);
+  left: clamp(10px, 7cqmin, 34px);
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 2.5cqmin, 12px);
+}
+.number {
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: clamp(10px, 5cqmin, 16px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--tile-accent) 70%, white);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--tile-accent) 60%, transparent);
+}
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.35em 0.8em;
+  border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--tile-accent) 70%, transparent);
+  background: color-mix(in srgb, var(--tile-accent) 16%, rgb(0 0 0 / 0.55));
+  color: var(--text);
+  font-size: clamp(9px, 4.6cqmin, 14px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+.statusIcon {
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--tile-accent);
+}
+
+.meta {
+  position: absolute;
+  left: clamp(10px, 7cqmin, 40px);
+  right: 40%;
+  bottom: clamp(10px, 7cqmin, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 1.5cqmin, 8px);
+}
+.face:not([data-has-figure]) .meta {
+  right: clamp(10px, 7cqmin, 40px);
+}
+
+/* The name as a sticker: solid, with a hard shadow in the app's colour and an
+   outlined echo above it. */
+.name {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(16px, 15cqmin, 84px);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  text-shadow:
+    0.05em 0.05em 0 color-mix(in srgb, var(--tile-accent) 85%, black),
+    0 0 0.5em color-mix(in srgb, var(--tile-accent) 45%, transparent);
+}
+.name::before {
+  content: attr(data-text);
+  position: absolute;
+  left: 0.04em;
+  top: -0.16em;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--tile-accent) 75%, white);
+  opacity: 0.55;
+}
+.tagline {
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  font-size: clamp(11px, 4.6cqmin, 22px);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Small cards keep only the name. */
+@container (max-height: 140px) {
+  .tagline,
+  .status {
+    display: none;
+  }
+}
+
+/* --- Light --- */
+.glare {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  background: radial-gradient(farthest-corner circle at var(--px) var(--py), rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.08) 25%, transparent 55%);
+  mix-blend-mode: screen;
+  opacity: calc(0.5 + var(--hyp, 0) * 0.5);
+  transform: translateZ(60px);
+  pointer-events: none;
+}
+
+/* --- Shapes ---
+ * Wide cards (the default above): art to the right, breaking out of the top;
+ * text to the left. Square and tall cards: art centred above the text, inside
+ * the frame, so it neither covers the name nor collides with the card above.
+ * Small cards: the art and a one-line name, nothing else.
+ */
+@container card (aspect-ratio < 1.5) {
+  .figureClip {
+    clip-path: inset(0 round var(--r));
+  }
+  .figureClip[data-pose='full'] .figure {
+    height: 170%;
+    top: 2%;
+    right: 50%;
+    translate: 50% 0;
+  }
+  .figureClip[data-pose='badge'] .figure {
+    height: 66%;
+    top: 6%;
+    right: 50%;
+    translate: 50% 0;
+  }
+}
+@container (aspect-ratio < 1.5) {
+  .meta,
+  .face[data-has-figure] .meta {
+    right: clamp(10px, 7cqmin, 40px);
+  }
+  .face[data-has-figure]::before {
+    background: linear-gradient(to top, rgb(4 2 10 / 0.9), rgb(4 2 10 / 0.5) 40%, transparent 62%);
+  }
+}
+@container (max-height: 140px) {
+  .top {
+    display: none;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: clamp(11px, 13cqmin, 18px);
+  }
+  .name::before {
+    display: none;
+  }
+}

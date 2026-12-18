@@ -1,0 +1,129 @@
+.stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  width: min(400px, calc(100vw - 36px));
+  padding: 14px 12px 16px 14px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--surface-3), var(--surface-3)) padding-box,
+    linear-gradient(120deg, var(--danger), var(--accent)) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 0 0 1px rgb(255 77 109 / 0.25), 0 0 32px rgb(255 77 109 / 0.25), var(--shadow-pop);
+  backdrop-filter: blur(var(--glass-blur));
+  pointer-events: auto;
+  user-select: text;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--danger) 20%, transparent);
+  color: var(--danger);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 35%, transparent);
+  animation: icon-pulse 1.6s ease-in-out 2;
+}
+@keyframes icon-pulse {
+  50% { transform: scale(1.12) rotate(-6deg); }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+.count {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  line-height: 18px;
+}
+.message {
+  margin-top: 3px;
+  color: var(--text);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.copy:hover {
+  color: var(--text);
+}
+
+.dismiss {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur) var(--ease-out);
+}
+.dismiss:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+  transform: rotate(90deg);
+}
+
+.timer {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--danger), var(--accent));
+  transform-origin: left;
+  animation-name: drain;
+  animation-duration: var(--life);
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+/* The countdown shows time left, not decoration, so it keeps draining under
+   reduced motion (the global rule in base.css would empty it instantly). */
+html[data-motion] .timer {
+  animation-duration: var(--life) !important;
+  animation-iteration-count: 1 !important;
+}

@@ -1,0 +1,125 @@
+mod settings;
+mod tray;
+mod webview;
+
+use settings::{CloseBehavior, Motion, Packing, Settings, SettingsState};
+use std::{
+    sync::{Mutex, atomic::Ordering},
+    thread,
+    time::Duration,
+};
+use tauri::{AppHandle, Emitter, Manager, State, WindowEvent};
+use tauri_plugin_window_state::StateFlags;
+
+#[tauri::command]
+fn get_settings(state: State<SettingsState>) -> Settings {
+    state.0.lock().map(|s| s.clone()).unwrap_or_default()
+}
+
+/// Applies a change, saves it, and tells every window (the hub and the tray menu).
+fn update(app: &AppHandle, state: &SettingsState, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
+    let updated = {
+        let mut s = state.0.lock().map_err(|e| e.to_string())?;
+        change(&mut s);
+        s.clone()
+    };
+    settings::save(app, &updated)?;
+    let _ = app.emit("settings-changed", &updated);
+    Ok(updated)
+}
+
+#[tauri::command]
+fn set_close_behavior(app: AppHandle, state: State<SettingsState>, behavior: CloseBehavior) -> Result<Settings, String> {
+    let updated = update(&app, &state, |s| s.close_behavior = Some(behavior))?;
+    tray::sync(&app, updated.close_behavior);
+    Ok(updated)
+}
+
+#[tauri::command]
+fn set_motion(app: AppHandle, state: State<SettingsState>, motion: Motion) -> Result<Settings, String> {
+    update(&app, &state, |s| s.motion = motion)
+}
+
+#[tauri::command]
+fn set_packing(app: AppHandle, state: State<SettingsState>, packing: Packing) -> Result<Settings, String> {
+    update(&app, &state, |s| s.packing = packing)
+}
+
+/// The custom X button: the same path as Alt+F4.
+#[tauri::command]
+fn close_main(app: AppHandle) {
+    close(&app);
+}
+
+#[tauri::command]
+fn show_main(app: AppHandle) {
+    tray::show_main(&app);
+}
+
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
+}
+
+/// Hides to the tray or quits, by the setting. Quitting must be explicit: the
+/// hidden tray-menu window would otherwise keep the process alive.
+fn close(app: &AppHandle) {
+    if settings::close_behavior(app) == Some(CloseBehavior::Tray) {
+        for label in ["tray-menu", "main"] {
+            if let Some(w) = app.get_webview_window(label) {
+                let _ = w.hide();
+            }
+        }
+    } else {
+        app.exit(0);
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        // First, so a second launch focuses this hub before anything else starts.
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show_main(app)))
+        .plugin(
+            tauri_plugin_window_state::Builder::new()
+                .with_denylist(&["tray-menu"])
+                // The page shows the window itself once it has painted.
+                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .build(),
+        )
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let loaded = settings::load(&handle);
+            tray::sync(&handle, loaded.close_behavior);
+            app.manage(SettingsState(Mutex::new(loaded)));
+
+            for label in ["main", "tray-menu"] {
+                if let Some(w) = app.get_webview_window(label) {
+                    webview::harden(&w);
+                }
+            }
+
+            // The main window starts hidden so its first frame is already themed.
+            // If the page never shows it (a crash before mount), show it anyway.
+            thread::spawn(move || {
+                thread::sleep(Duration::from_secs(4));
+                if !tray::SHOWN.load(Ordering::Relaxed) {
+                    tray::show_main(&handle);
+                }
+            });
+            Ok(())
+        })
+        .on_window_event(|window, event| match (window.label(), event) {
+            ("main", WindowEvent::CloseRequested { api, .. }) => {
+                api.prevent_close();
+                close(window.app_handle());
+            }
+            ("tray-menu", WindowEvent::Focused(false)) => {
+                let _ = window.hide();
+            }
+            _ => {}
+        })
+        .invoke_handler(tauri::generate_handler![get_settings, set_close_behavior, set_motion, set_packing, close_main, show_main, quit_app])
+        .run(tauri::generate_context!())
+        .expect("error while running the hub");
+}

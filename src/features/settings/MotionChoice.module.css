@@ -1,0 +1,51 @@
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+}
+
+.segment {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: calc(var(--radius) - 4px);
+  color: var(--text-muted);
+  font-weight: 600;
+  transition: color var(--dur-fast);
+}
+.segment:hover {
+  color: var(--text);
+}
+.segment[data-selected] {
+  color: var(--accent-contrast);
+}
+.segment:focus-visible {
+  outline-offset: -2px;
+}
+
+.pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--title-gradient);
+  box-shadow: var(--glow);
+}
+.icon,
+.label {
+  position: relative;
+  z-index: 1;
+}
+
+.note {
+  margin: 10px 2px 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}

@@ -1,0 +1,17 @@
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.main {
+  flex: 1;
+  min-height: 0;
+}
+/* Where a crashed dialog's panel shows: over the board, under the title bar. */
+.dialogCrash {
+  position: fixed;
+  inset: var(--titlebar-height) 0 0 0;
+  z-index: 500;
+  background: var(--scrim);
+  backdrop-filter: blur(6px);
+}

@@ -1,0 +1,17 @@
+.tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  border: 1px solid var(--border-bright);
+  box-shadow: var(--glow), var(--shadow-pop);
+  backdrop-filter: blur(var(--glass-blur));
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  white-space: pre-line;
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- spellcheck is inherited by every editable element below. -->
+<html lang="en" spellcheck="false">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tiled</title>
+    <!-- Before any script or stylesheet loads, and if they never do: never white. -->
+    <style>
+      html { background: #07040f; color-scheme: dark; }
+      html[data-view='tray-menu'] { background: transparent; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,54 @@
+.root {
+  display: inline-block;
+  padding: 2px;
+}
+.inner {
+  transform-origin: bottom right;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 9px;
+  margin-bottom: -10px;
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.inner > div[role='menu'] {
+  padding-top: 32px;
+  min-width: 220px;
+}
+
+.crash {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+  padding: 10px;
+  border-radius: var(--radius);
+  background: var(--surface-3);
+  border: 1px solid var(--danger);
+}
+.crash p {
+  margin: 2px 4px 6px;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+}
+.crash button {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  font-weight: 600;
+}
+.crash button:hover,
+.crash button:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}

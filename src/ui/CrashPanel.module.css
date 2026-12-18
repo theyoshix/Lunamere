@@ -1,0 +1,164 @@
+.wrap {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 28px;
+  overflow: auto;
+  user-select: text;
+}
+.wrap[data-variant='screen'] {
+  background:
+    repeating-linear-gradient(0deg, rgb(255 77 109 / 0.05) 0 1px, transparent 1px 4px),
+    radial-gradient(80% 70% at 50% 40%, rgb(255 77 109 / 0.16), transparent 70%),
+    var(--bg);
+}
+
+.card {
+  position: relative;
+  width: min(640px, 100%);
+  padding: 30px;
+  border-radius: calc(var(--radius) + 6px);
+  background:
+    linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+    linear-gradient(120deg, var(--danger), var(--accent), var(--danger)) border-box;
+  border: 1px solid transparent;
+  box-shadow: 0 0 0 1px rgb(255 77 109 / 0.3), 0 0 40px rgb(255 77 109 / 0.25), var(--shadow-pop);
+}
+
+/* The title tears apart in red and cyan, then settles. */
+.glitch {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 700;
+  line-height: 1.05;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glitch::before {
+  color: var(--danger);
+  clip-path: inset(0 0 55% 0);
+  animation: tear-a 2.4s steps(1) infinite;
+}
+.glitch::after {
+  color: var(--accent-2);
+  clip-path: inset(55% 0 0 0);
+  animation: tear-b 2.4s steps(1) infinite;
+}
+@keyframes tear-a {
+  0%, 82%, 100% { transform: none; opacity: 0; }
+  84% { transform: translate(-4px, -1px); opacity: 0.9; }
+  88% { transform: translate(3px, 1px); opacity: 0.9; }
+  92% { transform: translate(-2px, 0); opacity: 0.9; }
+}
+@keyframes tear-b {
+  0%, 82%, 100% { transform: none; opacity: 0; }
+  85% { transform: translate(4px, 1px); opacity: 0.9; }
+  89% { transform: translate(-3px, -1px); opacity: 0.9; }
+  93% { transform: translate(2px, 0); opacity: 0.9; }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.body {
+  margin: 12px 0 16px;
+  color: var(--text);
+  font-size: 15px;
+}
+.message {
+  margin: 0 0 22px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.35);
+  border-left: 3px solid var(--danger);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.errorName {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  font-weight: 600;
+  transition: border-color var(--dur-fast), background var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+}
+.button:hover {
+  border-color: var(--border-bright);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.primary {
+  border-color: transparent;
+  background: var(--title-gradient);
+  color: var(--accent-contrast);
+  box-shadow: var(--glow);
+}
+.primary:hover {
+  background: var(--title-gradient);
+  filter: brightness(1.1);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.toggle:hover {
+  color: var(--text);
+}
+.chevron {
+  transition: transform var(--dur-fast);
+}
+.chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+.details {
+  max-height: 220px;
+  margin: 10px 0 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: rgb(0 0 0 / 0.45);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

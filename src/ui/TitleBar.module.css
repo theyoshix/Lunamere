@@ -1,0 +1,98 @@
+.bar {
+  position: relative;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  height: var(--titlebar-height);
+  padding-left: 14px;
+  background: var(--titlebar-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  border-bottom: 1px solid var(--border);
+}
+/* A live gradient underline. */
+.bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--title-gradient);
+  background-size: 200% 100%;
+  opacity: 0.8;
+  animation: bar-flow 8s linear infinite;
+}
+@keyframes bar-flow {
+  to { background-position: 200% 0; }
+}
+
+/* Clicks fall through the brand to the bar, which is the drag region. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  pointer-events: none;
+  flex: 1;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.22em;
+  background: var(--title-gradient);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(var(--text-glow));
+  animation: bar-flow 8s linear infinite;
+}
+.tag {
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+.button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  color: var(--text-muted);
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.button:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.button:active svg {
+  transform: scale(0.86);
+}
+.button svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.button:focus-visible {
+  outline-offset: -2px;
+}
+.close:hover {
+  background: var(--titlebar-close-hover);
+  color: #fff;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--titlebar-close-hover) 60%, transparent);
+}
+.close:hover svg {
+  transform: rotate(90deg);
+}
+.divider {
+  width: 1px;
+  margin: 10px 4px;
+  background: var(--border);
+}

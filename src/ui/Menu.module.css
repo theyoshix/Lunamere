@@ -1,0 +1,84 @@
+.floating {
+  position: fixed;
+  z-index: 900;
+  transform-origin: top left;
+}
+
+.panel {
+  min-width: 210px;
+  padding: 6px;
+  border-radius: var(--radius);
+  background:
+    linear-gradient(var(--surface-3), var(--surface-3)) padding-box,
+    var(--title-gradient) border-box;
+  border: 1px solid transparent;
+  box-shadow: var(--glow), var(--shadow-pop);
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  overflow: hidden;
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-out);
+}
+.item::before {
+  /* A sweep of light across the hovered item. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--tile-sheen) 50%, transparent 80%);
+  transform: translateX(-120%);
+}
+.item:hover:not(:disabled),
+.item:focus-visible {
+  background: var(--accent-soft);
+  color: var(--text);
+  outline: none;
+  transform: translateX(2px);
+}
+.item:hover:not(:disabled)::before,
+.item:focus-visible::before {
+  transform: translateX(120%);
+  transition: transform 520ms ease-out;
+}
+.item[data-danger]:hover:not(:disabled),
+.item[data-danger]:focus-visible {
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+.item:disabled {
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--accent-2);
+}
+.item[data-danger] .icon {
+  color: var(--danger);
+}
+.label {
+  flex: 1;
+}
+.hint {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.separator {
+  height: 1px;
+  margin: 5px 6px;
+  background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+}

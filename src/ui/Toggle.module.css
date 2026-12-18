@@ -1,0 +1,61 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-1);
+  text-align: left;
+  transition: border-color var(--dur), box-shadow var(--dur), background var(--dur);
+}
+.row:hover {
+  border-color: var(--border-bright);
+}
+.row[data-on] {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), var(--surface-1));
+  box-shadow: var(--glow);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.label {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+.description {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.track {
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 52px;
+  height: 28px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  transition: background var(--dur), box-shadow var(--dur);
+}
+.row[data-on] .track {
+  justify-content: flex-end;
+  background: var(--title-gradient);
+  box-shadow: var(--glow);
+}
+.knob {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.5);
+}
