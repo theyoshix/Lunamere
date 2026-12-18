@@ -5,7 +5,7 @@ import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
 import { APPS, type AppEntry } from './apps'
 import { useDemoTiles } from './demoTiles'
-import { dimRoom, lightRoom } from '@/features/ambient/ambient'
+import { cardBox, dimRoom, lightRoom } from '@/features/ambient/ambient'
 import { cancelInstallOf, openReleases, openStorage, primaryAction, requestUninstall } from '@/features/apps/actions'
 import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
@@ -103,10 +103,9 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
   useEffect(() => {
     const el = ref.current
     if (!launching || !el) return
-    const r = el.getBoundingClientRect()
-    setBurst({ id: Date.now(), x: r.left + r.width / 2, y: r.top + r.height / 2, palette: app.palette })
-    lightRoom(app.palette, el)
-  }, [launching, app.palette])
+    setBurst({ id: Date.now(), card: cardBox(el), palette: app.palette, effect: app.effect })
+    lightRoom(app.palette, el, app.effect)
+  }, [launching, app.palette, app.effect])
 
   const gridPlace: CSSProperties = place
     ? { gridColumn: `${place.col + 1} / span ${place.w}`, gridRow: `${place.row + 1} / span ${place.h}` }
@@ -114,7 +113,7 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
 
   const enter = (el: HTMLElement) => {
     setActive(true)
-    lightRoom(app.palette, el)
+    lightRoom(app.palette, el, app.effect)
   }
   const leave = () => {
     setActive(false)

@@ -1,7 +1,8 @@
 // The room behind the board. At rest it is true black with a few motes
 // drifting through. While a card is hovered or focused, the room comes alive
 // in that app's palette: drifting colour, a wash, and a pool of light under
-// the card.
+// the card. An app with an effect of its own (Omega's hex shield) draws that
+// instead of the drifting colour and the wash, keeping only the pool of light.
 //
 // Each palette is its own layer, and switching cross-fades their opacity.
 // That's cheap: the GPU blends layers it has already drawn. (Fading the
@@ -11,6 +12,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { useAmbient, type Ambient } from './ambient'
 import styles from './AmbientField.module.css'
+import { HexShieldRoom } from './HexShield'
 import { Motes } from './Motes'
 
 /** All drift layers share one clock, so a layer fading in is in step with the rest. */
@@ -37,6 +39,7 @@ export function AmbientField() {
           </motion.div>
         )}
       </AnimatePresence>
+      <HexShieldRoom />
       <Motes />
     </div>
   )
@@ -47,8 +50,8 @@ function LitRoom({ ambient }: { ambient: Ambient }) {
   const colours = { '--a': a, '--b': b, '--c': c } as CSSProperties
   return (
     <div className={styles.room} style={colours}>
-      <div className={styles.drift} style={{ animationDelay: driftDelay() }} />
-      <div className={styles.tint} />
+      {!ambient.effect && <div className={styles.drift} style={{ animationDelay: driftDelay() }} />}
+      {!ambient.effect && <div className={styles.tint} />}
       <div
         className={styles.spill}
         style={{ transform: `translate(${ambient.spot.x}px, ${ambient.spot.y}px) translate(-50%, -50%)` }}

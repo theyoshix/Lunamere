@@ -62,3 +62,23 @@
   width: 100%;
   height: 100%;
 }
+
+/* An app's own effect (Omega's hex shield), drawn over its colours. Black
+   adds nothing under screen, so only the shield's light shows. */
+.shield,
+.launch {
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+.shield {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.launch {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  pointer-events: none;
+}

@@ -4,16 +4,23 @@
 //
 // One canvas, no per-mote elements. It stops drawing while the window is
 // hidden, and under reduced motion it draws one still frame instead
-// (repainted when the room's colour changes).
+// (repainted when the room's colour changes). Its sway and twinkle run on
+// the room's own clock, so after alt-tabbing they carry on where they were.
+//
+// While Omega's hex shield is up they turn into small spinning hexes, sparks
+// coming off the shield.
 import { useEffect, useRef } from 'react'
 import { useAmbient, type Ambient } from './ambient'
 import styles from './AmbientField.module.css'
+import { createClock, reducedMotion } from './clock'
 
 /** Motes per megapixel of window, capped. */
 const DENSITY = 70
 const MAX_MOTES = 140
 /** Seconds for a mote's colour to mostly catch up with the room. */
 const COLOUR_EASE_S = 0.35
+/** Seconds to change shape between dots and hex sparks. */
+const SHAPE_EASE_S = 0.25
 
 type RGB = [number, number, number]
 
@@ -64,6 +71,10 @@ export function Motes() {
       return a ? [toRGB(a.palette[0]), toRGB(a.palette[1]), toRGB(a.palette[2])] : skin()
     }
     let colours = target()
+    const hexWanted = () => (ambientRef.current?.effect === 'hexShield' ? 1 : 0)
+    /** 0: round motes. 1: hex sparks. */
+    let hexness = hexWanted()
+    const clock = createClock()
 
     let width = 0
     let height = 0
@@ -91,6 +102,15 @@ export function Motes() {
       motes.length = count
     }
 
+    const hexagon = (x: number, y: number, r: number, turn: number) => {
+      ctx.beginPath()
+      for (let i = 0; i < 6; i++) {
+        const a = turn + (i * Math.PI) / 3
+        ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r)
+      }
+      ctx.closePath()
+    }
+
     const draw = (t: number) => {
       ctx.clearRect(0, 0, width, height)
       const spot = ambientRef.current?.spot
@@ -107,31 +127,37 @@ export function Motes() {
         ctx.beginPath()
         ctx.arc(sx, m.y, m.r * 3.2, 0, Math.PI * 2)
         ctx.fill()
-        ctx.fillStyle = `rgb(${Math.min(255, r + 90) | 0} ${Math.min(255, g + 90) | 0} ${Math.min(255, b + 90) | 0} / ${Math.min(1, alpha)})`
-        ctx.beginPath()
-        ctx.arc(sx, m.y, m.r, 0, Math.PI * 2)
-        ctx.fill()
+        const core = `rgb(${Math.min(255, r + 90) | 0} ${Math.min(255, g + 90) | 0} ${Math.min(255, b + 90) | 0} / `
+        if (hexness < 1) {
+          ctx.fillStyle = `${core}${Math.min(1, alpha) * (1 - hexness)})`
+          ctx.beginPath()
+          ctx.arc(sx, m.y, m.r, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        if (hexness > 0) {
+          // An outline, spinning, with the odd bright flicker.
+          const flicker = Math.sin(t * 9 * m.twinkle + m.phase * 7) > 0.92 ? 1.6 : 1
+          ctx.strokeStyle = `${core}${Math.min(1, alpha * flicker) * hexness})`
+          ctx.lineWidth = 1
+          hexagon(sx, m.y, m.r * 2.2 + 0.8, m.phase + t * m.swayFreq * 2)
+          ctx.stroke()
+        }
       }
     }
 
-    const reduced = () => {
-      const mode = document.documentElement.dataset.motion
-      return mode === 'reduced' || (mode === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-    }
-
     let frame = 0
-    let last = 0
     const tick = (now: number) => {
-      const dt = Math.min(0.1, (now - last) / 1000)
-      last = now
+      const dt = clock.tick(now)
       const want = target()
       const k = 1 - Math.exp(-dt / COLOUR_EASE_S)
       colours = colours.map((c, i) => c.map((v, j) => v + (want[i][j] - v) * k)) as typeof colours
+      hexness += (hexWanted() - hexness) * (1 - Math.exp(-dt / SHAPE_EASE_S))
+      if (Math.abs(hexWanted() - hexness) < 0.01) hexness = hexWanted()
       for (const m of motes) {
         m.y -= m.speed * dt
         if (m.y < -10) Object.assign(m, spawn(false))
       }
-      draw(now / 1000)
+      draw(clock.now)
       frame = requestAnimationFrame(tick)
     }
 
@@ -139,18 +165,20 @@ export function Motes() {
     const start = () => {
       cancelAnimationFrame(frame)
       frame = 0
-      if (reduced()) {
+      clock.pause()
+      if (reducedMotion()) {
         colours = target()
-        draw(0)
+        hexness = hexWanted()
+        draw(clock.now)
       } else if (!document.hidden) {
-        last = performance.now()
         frame = requestAnimationFrame(tick)
       }
     }
     repaintRef.current = () => {
       if (!frame) {
         colours = target()
-        draw(0)
+        hexness = hexWanted()
+        draw(clock.now)
       }
     }
 
@@ -158,7 +186,7 @@ export function Motes() {
     start()
     const onResize = () => {
       resize()
-      if (!frame) draw(0)
+      if (!frame) draw(clock.now)
     }
     window.addEventListener('resize', onResize)
     document.addEventListener('visibilitychange', start)

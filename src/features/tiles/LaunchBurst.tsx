@@ -1,29 +1,41 @@
 // Launching an app: a burst of its colour expands from its card until it
-// fills the window, then clears, as if the hub opens into the app.
-// Under reduced motion it's a brief tint of the whole window instead.
+// fills the window, then clears, as if the hub opens into the app. An app
+// with its own effect launches through that instead (Omega's hex shield
+// tessellating over the window). Under reduced motion it's a brief tint of
+// the whole window instead.
 import { motion, useReducedMotionConfig } from 'motion/react'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import type { Ambient, RoomEffect } from '@/features/ambient/ambient'
+import { HexLaunch } from '@/features/ambient/HexShield'
 import styles from './LaunchBurst.module.css'
 
 export interface Burst {
   id: number
-  x: number
-  y: number
+  card: Ambient['card']
   palette: [string, string, string]
+  effect?: RoomEffect
 }
 
 export function LaunchBurst({ burst, onDone }: { burst: Burst; onDone: () => void }) {
   const reduced = useReducedMotionConfig() ?? false
+  const [noEffect, setNoEffect] = useState(false)
+
+  if (burst.effect === 'hexShield' && !reduced && !noEffect) {
+    return <HexLaunch card={burst.card} palette={burst.palette} onDone={onDone} onFail={() => setNoEffect(true)} />
+  }
+
   const [a, b, c] = burst.palette
-  const at = `${burst.x}px ${burst.y}px`
+  const { x, y } = burst.card
+  const at = `${x}px ${y}px`
   // Far enough to cover the window's farthest corner, in pixels (one unit
   // throughout, so the size blends smoothly).
   const reach = Math.ceil(
     Math.max(
-      Math.hypot(burst.x, burst.y),
-      Math.hypot(window.innerWidth - burst.x, burst.y),
-      Math.hypot(burst.x, window.innerHeight - burst.y),
-      Math.hypot(window.innerWidth - burst.x, window.innerHeight - burst.y),
+      Math.hypot(x, y),
+      Math.hypot(window.innerWidth - x, y),
+      Math.hypot(x, window.innerHeight - y),
+      Math.hypot(window.innerWidth - x, window.innerHeight - y),
     ),
   )
   const background = `radial-gradient(circle at ${at}, white 0%, ${a} 14%, ${c} 45%, color-mix(in srgb, ${b} 40%, black) 100%)`

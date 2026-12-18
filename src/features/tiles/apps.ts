@@ -2,6 +2,8 @@
 // (repo, release asset, install kind, signing key, tile art) later.
 // Art lives in public/tiles/<id>/.
 
+import type { RoomEffect } from '@/features/ambient/ambient'
+
 export type TileSize = 'small' | 'medium' | 'wide' | 'large'
 
 /**
@@ -38,6 +40,8 @@ export interface AppEntry {
    * room behind the board takes them on (features/ambient).
    */
   palette: [string, string, string]
+  /** Its own effect in the room, drawn over the palette while its card is lit and as it launches. */
+  effect?: RoomEffect
   /** Card number, like a trading card set: "No. 01". */
   number: number
 }
@@ -67,6 +71,7 @@ export const APPS: AppEntry[] = [
     accent: '#22d3ee',
     // Omega's cyan and magenta, and the gold of the Ω.
     palette: ['#22d3ee', '#e879f9', '#f5b82e'],
+    effect: 'hexShield',
     number: 2,
     art: {
       backdrop:
