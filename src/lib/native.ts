@@ -35,4 +35,5 @@ export interface AppStatusEvent {
 export const listApps = () => invoke<AppStatusEvent[]>('list_apps')
 export const installApp = (id: string) => invoke<void>('install_app', { id })
 export const launchApp = (id: string) => invoke<void>('launch_app', { id })
+export const focusApp = (id: string) => invoke<void>('focus_app', { id })
 export const uninstallApp = (id: string) => invoke<void>('uninstall_app', { id })

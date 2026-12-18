@@ -256,7 +256,7 @@ function BackFace({ app, status }: { app: AppEntry; status: AppStatus }) {
           <dt>Last opened</dt>
           <dd>{opened}</dd>
         </dl>
-        <span className={styles.backHint}>{status.kind === 'running' ? 'Running' : 'Click to launch'}</span>
+        <span className={styles.backHint}>{status.kind === 'running' ? 'Click to switch to it' : 'Click to launch'}</span>
       </div>
     </div>
   )

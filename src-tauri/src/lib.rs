@@ -133,7 +133,8 @@ pub fn run() {
             apps::list_apps,
             apps::launch_app,
             apps::install_app,
-            apps::uninstall_app
+            apps::uninstall_app,
+            apps::focus_app
         ])
         .run(tauri::generate_context!())
         .expect("error while running the hub");

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Download, ExternalLink, Play, Trash2 } from 'lucide-react'
+import { AppWindow, Download, ExternalLink, Play, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
@@ -83,7 +83,7 @@ function describe(app: AppEntry, status: AppStatus): string {
     case 'launching':
       return `${app.name}, launching.`
     case 'running':
-      return `${app.name}, running.`
+      return `${app.name}, running. Press to switch to it.`
     case 'uninstalling':
       return `${app.name}, uninstalling.`
   }
@@ -152,7 +152,9 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
         openMenu(e, [
           status.kind === 'notInstalled' || status.kind === 'installing'
             ? { label: 'Install', icon: <Download size={14} />, disabled: busy, onSelect: () => void primaryAction(app) }
-            : { label: 'Launch', icon: <Play size={14} />, disabled: status.kind !== 'installed', onSelect: () => void primaryAction(app) },
+            : status.kind === 'running'
+              ? { label: 'Switch to', icon: <AppWindow size={14} />, onSelect: () => void primaryAction(app) }
+              : { label: 'Launch', icon: <Play size={14} />, disabled: status.kind !== 'installed', onSelect: () => void primaryAction(app) },
           'separator',
           { label: 'Open on GitHub', icon: <ExternalLink size={14} />, hint: 'soon', disabled: true },
           ...(installed

@@ -1,9 +1,10 @@
-// What clicking a card does: install the app, or launch it. Uninstalling
+// What clicking a card does: install the app, launch it, or switch to it
+// if it's already open. Uninstalling
 // goes through a confirmation first (UninstallConfirm). The backend does
 // the work and reports each step as an app-status event (see sync.ts).
 import type { AppEntry } from '@/features/tiles/apps'
 import { reportError } from '@/lib/errors'
-import { installApp, launchApp, uninstallApp } from '@/lib/native'
+import { focusApp, installApp, launchApp, uninstallApp } from '@/lib/native'
 import { useSyncExternalStore } from 'react'
 import { getStatus } from './status'
 
@@ -12,8 +13,10 @@ export async function primaryAction(app: AppEntry) {
   try {
     if (status.kind === 'notInstalled') await installApp(app.id)
     else if (status.kind === 'installed') await launchApp(app.id)
+    else if (status.kind === 'running') await focusApp(app.id)
   } catch (e) {
-    reportError(e, status.kind === 'notInstalled' ? `Couldn't install ${app.name}` : `Couldn't launch ${app.name}`)
+    const verb = status.kind === 'notInstalled' ? 'install' : status.kind === 'running' ? 'switch to' : 'launch'
+    reportError(e, `Couldn't ${verb} ${app.name}`)
   }
 }
 

@@ -6,6 +6,7 @@ mod catalog;
 mod detect;
 mod install;
 mod process;
+mod window;
 
 use serde::Serialize;
 use std::collections::HashMap;
@@ -255,6 +256,38 @@ mod tests {
                 None => println!("{}: not installed", entry.id),
             }
         }
+    }
+
+    /// Finds the running dev hub's own main window (needs `tauri dev`
+    /// running). Read-only: nothing is focused. cargo test finds_ -- --ignored
+    #[test]
+    #[ignore]
+    fn finds_the_dev_hubs_window() {
+        let exe = std::env::current_dir().unwrap().join(r"target\debug\tiled-installer.exe");
+        let pids = process::pids_of(&process::snapshot(), &exe);
+        assert!(!pids.is_empty(), "the dev hub isn't running");
+        let hwnd = window::main_window(&pids).expect("no main window found");
+        println!("dev hub pids {pids:?}, main window {hwnd:?}");
+    }
+}
+
+/// Brings a running app's window to the front. Never starts a second copy:
+/// neither app is single-instance, so that would open another one.
+#[tauri::command]
+pub fn focus_app(id: String) -> Result<(), String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    let name = entry.product_name;
+    let found = detect::installed(name).ok_or_else(|| format!("{name} isn't installed."))?;
+    let pids = process::pids_of(&process::snapshot(), &found.exe);
+    if pids.is_empty() {
+        return Err(format!("{name} isn't open any more."));
+    }
+    // Still starting up, or only showing a hidden window: nothing to show yet.
+    let hwnd = window::main_window(&pids).ok_or_else(|| format!("{name} is open but has no window to show yet."))?;
+    if window::focus(hwnd) {
+        Ok(())
+    } else {
+        Err(format!("Windows didn't let the hub bring {name} to the front. Its taskbar button may be flashing."))
     }
 }
 

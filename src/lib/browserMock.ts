@@ -28,6 +28,9 @@ mockIPC(
         if (app) run(app)
         return null
       }
+      // Nothing to bring forward in a browser.
+      case 'focus_app':
+        return null
       case 'get_settings':
         return { ...settings }
       case 'set_close_behavior':
