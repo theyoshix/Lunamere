@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react'
@@ -24,8 +25,20 @@ export type MenuItem =
     }
   | 'separator'
 
+/** What a menu is about: its colour (an app's accent; the hub's when omitted) and a heading. */
+export interface MenuLook {
+  accent?: string
+  heading?: ReactNode
+}
+
 /** The menu's contents, with arrow-key, Home/End and Enter handling. */
-export function MenuPanel({ items, onDone, autoFocus = true }: { items: MenuItem[]; onDone?: () => void; autoFocus?: boolean }) {
+export function MenuPanel({
+  items,
+  onDone,
+  autoFocus = true,
+  accent,
+  heading,
+}: { items: MenuItem[]; onDone?: () => void; autoFocus?: boolean } & MenuLook) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -45,7 +58,18 @@ export function MenuPanel({ items, onDone, autoFocus = true }: { items: MenuItem
   }
 
   return (
-    <div ref={ref} role="menu" className={styles.panel} onKeyDown={onKeyDown}>
+    <div
+      ref={ref}
+      role="menu"
+      className={styles.panel}
+      style={{ ['--tile-accent' as string]: accent ?? 'var(--hub-accent)' } as CSSProperties}
+      onKeyDown={onKeyDown}
+    >
+      {heading && (
+        <div className={styles.heading} aria-hidden>
+          {heading}
+        </div>
+      )}
       {items.map((item, i) =>
         item === 'separator' ? (
           <div key={i} role="separator" className={styles.separator} />
@@ -71,24 +95,28 @@ export function MenuPanel({ items, onDone, autoFocus = true }: { items: MenuItem
   )
 }
 
-type Open = (e: ReactMouseEvent | MouseEvent, items: MenuItem[]) => void
+type Open = (e: ReactMouseEvent | MouseEvent, items: MenuItem[], look?: MenuLook & { onClose?: () => void }) => void
 const MenuContext = createContext<Open>(() => {})
 
 /** Opens the right-click menu: `onContextMenu={(e) => openMenu(e, items)}`. */
 export const useContextMenu = () => useContext(MenuContext)
 
 export function ContextMenuProvider({ children }: { children: ReactNode }) {
-  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[] } | null>(null)
+  const [menu, setMenu] = useState<{ x: number; y: number; items: MenuItem[]; look?: Parameters<Open>[2] } | null>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const close = useCallback(() => setMenu(null), [])
 
-  const open = useCallback<Open>((e, items) => {
+  const open = useCallback<Open>((e, items, look) => {
     e.preventDefault()
     e.stopPropagation()
     setPos(null)
-    setMenu({ x: e.clientX, y: e.clientY, items })
+    setMenu({ x: e.clientX, y: e.clientY, items, look })
   }, [])
+
+  // Tells the opener when this menu goes, whether closed or replaced by another.
+  const onClose = menu?.look?.onClose
+  useEffect(() => onClose, [onClose])
 
   // Kept on screen: flips left or up at the edges.
   useLayoutEffect(() => {
@@ -132,7 +160,7 @@ export function ContextMenuProvider({ children }: { children: ReactNode }) {
             exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.1 } }}
             transition={{ type: 'spring', stiffness: 600, damping: 32 }}
           >
-            <MenuPanel items={menu.items} onDone={close} />
+            <MenuPanel items={menu.items} onDone={close} accent={menu.look?.accent} heading={menu.look?.heading} />
           </motion.div>
         )}
       </AnimatePresence>

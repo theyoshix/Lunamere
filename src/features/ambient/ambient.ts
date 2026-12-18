@@ -1,6 +1,6 @@
 // Which app's colours the room is showing, and where its light falls.
 // Cards set it on hover and focus; AmbientField draws it.
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 /** An app's own effect in the room, drawn on top of its colours. */
 export type RoomEffect = 'hexShield' | 'ink'
@@ -19,6 +19,8 @@ export interface Ambient {
 const LINGER_MS = 220
 
 let current: Ambient | null = null
+/** A dialog or menu for one app keeps the room on that app while it's open. */
+let held: { owner: symbol; ambient: Ambient } | null = null
 let clearTimer: number | undefined
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
@@ -35,6 +37,40 @@ export function lightRoom(palette: Ambient['palette'], card: Element, effect?: R
   emit()
 }
 
+function ambientOf(app: Pick<RoomApp, 'palette' | 'effect'>, card: Element): Ambient {
+  const box = cardBox(card)
+  return { palette: app.palette, effect: app.effect, spot: { x: box.x, y: box.y + box.hh }, card: box }
+}
+
+interface RoomApp {
+  id: string
+  palette: Ambient['palette']
+  effect?: RoomEffect
+}
+
+/**
+ * Keeps the room lit for an app, from its card, until the returned release
+ * is called; hover changes underneath wait until then. The card is found by
+ * its data-app attribute unless given.
+ */
+export function holdRoom(app: RoomApp, card?: Element | null): () => void {
+  const el = card ?? document.querySelector(`[data-app="${CSS.escape(app.id)}"]`)
+  if (!el) return () => {}
+  const owner = Symbol(app.id)
+  held = { owner, ambient: ambientOf(app, el) }
+  emit()
+  return () => {
+    if (held?.owner !== owner) return
+    held = null
+    emit()
+  }
+}
+
+/** Holds the room on an app while it's given (a dialog for that app is open). */
+export function useHeldRoom(app: RoomApp | null) {
+  useEffect(() => (app ? holdRoom(app) : undefined), [app])
+}
+
 export function dimRoom() {
   window.clearTimeout(clearTimer)
   clearTimer = window.setTimeout(() => {
@@ -46,6 +82,6 @@ export function dimRoom() {
 export function useAmbient() {
   return useSyncExternalStore(
     (l) => (listeners.add(l), () => listeners.delete(l)),
-    () => current,
+    () => held?.ambient ?? current,
   )
 }

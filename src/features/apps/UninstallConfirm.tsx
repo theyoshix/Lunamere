@@ -7,7 +7,8 @@ import { Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { dataReport, type DataFolder } from '@/lib/native'
 import { formatBytes } from '@/lib/format'
-import { Modal } from '@/ui/Modal'
+import { appKicker, Modal, ModalHeading } from '@/ui/Modal'
+import { useHeldRoom } from '@/features/ambient/ambient'
 import { Toggle } from '@/ui/Toggle'
 import settings from '@/features/settings/Settings.module.css'
 import { cancelUninstall, confirmUninstall, usePendingUninstall } from './actions'
@@ -17,6 +18,7 @@ import styles from './UninstallConfirm.module.css'
 
 export function UninstallConfirm() {
   const app = usePendingUninstall()
+  useHeldRoom(app)
   const version = app ? versionOf(getStatus(app.id)) : null
   const [folders, setFolders] = useState<DataFolder[] | null>(null)
   const [deleteData, setDeleteData] = useState(false)
@@ -38,12 +40,12 @@ export function UninstallConfirm() {
   const hasContent = folders?.some((f) => f.hasContent) ?? false
 
   return (
-    <Modal open={app !== null} onClose={cancelUninstall} labelledBy="uninstall-title">
+    <Modal open={app !== null} onClose={cancelUninstall} labelledBy="uninstall-title" accent={app?.accent}>
       {app && (
-        <div style={{ ['--tile-accent' as string]: app.accent }}>
-          <h2 id="uninstall-title" className={settings.heading}>
+        <div>
+          <ModalHeading id="uninstall-title" kicker={appKicker(app, 'Uninstall')}>
             Uninstall {app.name}?
-          </h2>
+          </ModalHeading>
           <p className={settings.lead}>
             This removes {app.name}
             {version ? ` ${version}` : ''} from this PC, using its own uninstaller.

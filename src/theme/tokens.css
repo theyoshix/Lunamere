@@ -38,6 +38,11 @@
   --accent-soft: rgb(255 45 155 / 0.16);
   --accent-contrast: #12051c;
   --title-gradient: linear-gradient(90deg, #ff2d9b, #fcd34d 45%, #22d3ee);
+  /* The hub's own colour, Lunaris's moonlight from the logo: its panels
+     (Settings, the tray menu) take it, as an app's panels take the app's. */
+  --hub-accent: #b69cff;
+  /* The wordmark: the logo's moon, lavender into silver-white and back. */
+  --hub-moonlight: linear-gradient(90deg, #b69cff, #e4dcff 38%, #fff 50%, #e4dcff 62%, #b69cff);
 
   /* Status: loud, but the words stay readable on every one. */
   --ok: #4ade80;

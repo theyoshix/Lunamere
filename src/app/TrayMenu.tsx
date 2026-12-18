@@ -36,12 +36,14 @@ export function TrayMenu() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 520, damping: 30 }}
       >
-        <div className={styles.header}>
-          <Logo size={16} />
-          <span>LUNAMERE</span>
-        </div>
         <MenuPanel
           key={opened}
+          heading={
+            <span className={styles.header}>
+              <Logo size={14} />
+              Lunamere
+            </span>
+          }
           items={[
             { label: 'Open Lunamere', icon: <LayoutGrid size={14} />, onSelect: () => void showMain() },
             {

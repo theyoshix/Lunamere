@@ -9,19 +9,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px 9px;
-  margin-bottom: -10px;
-  position: relative;
-  z-index: 1;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  color: var(--text-muted);
-  pointer-events: none;
 }
 .inner > div[role='menu'] {
-  padding-top: 32px;
   min-width: 220px;
 }
 

@@ -11,7 +11,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { clearCache, dataReport, deleteData, type DataReport } from '@/lib/native'
 import { describe } from '@/lib/errors'
 import { formatBytes } from '@/lib/format'
-import { Modal } from '@/ui/Modal'
+import { appKicker, Modal, ModalHeading } from '@/ui/Modal'
+import { useHeldRoom } from '@/features/ambient/ambient'
 import settings from '@/features/settings/Settings.module.css'
 import { closeStorage, usePendingStorage } from './actions'
 import { DataFolders, total } from './DataFolders'
@@ -23,6 +24,7 @@ type Action = 'cache' | 'data' | 'legacy'
 
 export function StorageDialog() {
   const app = usePendingStorage()
+  useHeldRoom(app)
   const status = useAppStatus(app?.id ?? '')
   const [report, setReport] = useState<DataReport | null>(null)
   const [working, setWorking] = useState<Action | null>(null)
@@ -72,14 +74,14 @@ export function StorageDialog() {
   }
 
   return (
-    <Modal open onClose={closeStorage} labelledBy="storage-title" wide>
-      <div style={{ ['--tile-accent' as string]: app.accent }}>
+    <Modal open onClose={closeStorage} labelledBy="storage-title" wide accent={app.accent}>
+      <div>
         <button className={settings.dismiss} data-tip="Close" aria-label="Close" onClick={closeStorage}>
           <X size={18} />
         </button>
-        <h2 id="storage-title" className={settings.heading}>
+        <ModalHeading id="storage-title" kicker={appKicker(app, 'Storage')}>
           {app.name} on this PC
-        </h2>
+        </ModalHeading>
         <p className={settings.lead}>
           {report
             ? report.folders.length

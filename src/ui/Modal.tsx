@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import styles from './Modal.module.css'
 
 interface Props {
@@ -9,10 +9,20 @@ interface Props {
   labelledBy: string
   children: ReactNode
   wide?: boolean
+  /** The colour it's drawn in: an app's dialog takes the app's accent. Omit for the hub's own. */
+  accent?: string
 }
 
-export function Modal({ open, onClose, labelledBy, children, wide }: Props) {
+/**
+ * A dialog, drawn like the cards: a dark panel with scanlines and an inner
+ * frame, in one colour (Modal.module.css remaps the theme's accents to it).
+ */
+export function Modal({ open, onClose, labelledBy, children, wide, accent }: Props) {
   const panel = useRef<HTMLDivElement>(null)
+  // Kept through the closing animation, after the caller has let go of its app.
+  const lastAccent = useRef(accent)
+  if (open) lastAccent.current = accent
+  const tint = { ['--tile-accent' as string]: lastAccent.current ?? 'var(--hub-accent)' } as CSSProperties
 
   useEffect(() => {
     if (!open) return
@@ -48,6 +58,7 @@ export function Modal({ open, onClose, labelledBy, children, wide }: Props) {
             aria-labelledby={labelledBy}
             className={styles.panel}
             data-wide={wide || undefined}
+            style={tint}
             initial={{ opacity: 0, y: 30, scale: 0.94, rotateX: 12 }}
             animate={{ opacity: 1, y: 0, scale: 1, rotateX: 0 }}
             exit={{ opacity: 0, y: 16, scale: 0.97 }}
@@ -60,3 +71,21 @@ export function Modal({ open, onClose, labelledBy, children, wide }: Props) {
     </AnimatePresence>
   )
 }
+
+/**
+ * A dialog's title, set like a card's name: a small mono line above it
+ * ("Nº 02 · Install"), then the name in the display face.
+ */
+export function ModalHeading({ id, kicker, children }: { id: string; kicker: ReactNode; children: ReactNode }) {
+  return (
+    <header className={styles.heading}>
+      <p className={styles.kicker}>{kicker}</p>
+      <h2 id={id} className={styles.title}>
+        {children}
+      </h2>
+    </header>
+  )
+}
+
+/** The kicker for an app's dialog: its card number and what the dialog is for. */
+export const appKicker = (app: { number: number }, what: string) => `Nº ${String(app.number).padStart(2, '0')} · ${what}`

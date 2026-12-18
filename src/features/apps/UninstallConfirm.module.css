@@ -16,22 +16,40 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(0 0 0 / 0.4);
   color: var(--text);
+  font-family: var(--font-display);
+  font-size: 14px;
   font-weight: 700;
-  transition: background var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
+  letter-spacing: 0.03em;
+  transition: background var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast), filter var(--dur-fast);
 }
-.button:hover {
-  background: var(--surface-3);
+.button:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--tile-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--tile-accent) 14%, rgb(0 0 0 / 0.4));
 }
-.danger {
+/* The step forward: filled in the accent, like the card's flip hint. */
+.primary {
+  border-color: transparent;
+  background: var(--tile-accent);
+  color: #07040d;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--tile-accent) 45%, transparent);
+}
+.primary:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--tile-accent);
+  filter: brightness(1.12);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--tile-accent) 65%, transparent);
+}
+.danger,
+.danger:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--danger) 70%, transparent);
   background: color-mix(in srgb, var(--danger) 22%, transparent);
 }
-.danger:hover {
+.danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 36%, transparent);
   box-shadow: 0 0 22px color-mix(in srgb, var(--danger) 40%, transparent);
 }

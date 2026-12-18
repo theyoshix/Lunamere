@@ -5,7 +5,7 @@ import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
 import { APPS, type AppEntry } from './apps'
 import { useDemoTiles } from './demoTiles'
-import { cardBox, dimRoom, lightRoom } from '@/features/ambient/ambient'
+import { cardBox, dimRoom, holdRoom, lightRoom } from '@/features/ambient/ambient'
 import { cancelInstallOf, openReleases, openStorage, primaryAction, requestUninstall } from '@/features/apps/actions'
 import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
@@ -157,6 +157,7 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
     >
     <motion.button
       ref={ref}
+      data-app={app.id}
       className={styles.tile}
       aria-label={describe(app, status)}
       aria-busy={busy || undefined}
@@ -173,7 +174,9 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
       onPointerLeave={leave}
       onFocus={(e) => enter(e.currentTarget)}
       onBlur={leave}
-      onContextMenu={(e) =>
+      onContextMenu={(e) => {
+        // The room stays on this app while its menu is open.
+        const release = holdRoom(app, ref.current)
         openMenu(e, [
           status.kind === 'installing'
             ? {
@@ -206,8 +209,12 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
                 },
               ]
             : []),
-        ])
-      }
+        ], {
+          accent: app.accent,
+          heading: `Nº ${String(app.number).padStart(2, '0')} · ${app.name}`,
+          onClose: release,
+        })
+      }}
     >
       {/* Only the top row has open space above it for figures to break into. */}
       <Card app={app} pointer={pointer} status={status} details={details} breakOut={!place || place.row === 0} />

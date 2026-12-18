@@ -5,25 +5,109 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--scrim);
-  backdrop-filter: blur(6px);
+  /* Light enough that the room, held on the dialog's app, shows through.
+     No backdrop blur: Chromium's blur ignores backface-visibility and paints
+     the cards' back faces, mirrored, through it. */
+  background: rgb(0 0 0 / 0.62);
   perspective: 1200px;
 }
 
+/*
+ * The panel is drawn like a card: near-black, scanlines, an inner frame, and
+ * one colour, --tile-accent (the app's, or the hub's moonlight). The theme's
+ * accents are remapped to it here, so everything inside (toggles, choices,
+ * section labels) takes that colour instead of the skin's rainbow.
+ */
 .panel {
+  --accent: var(--tile-accent);
+  --accent-2: color-mix(in srgb, var(--tile-accent) 62%, white);
+  --accent-soft: color-mix(in srgb, var(--tile-accent) 16%, transparent);
+  --accent-contrast: #07040d;
+  --title-gradient: linear-gradient(90deg, color-mix(in srgb, var(--tile-accent) 70%, white), var(--tile-accent));
+  --border: rgb(255 255 255 / 0.1);
+  --border-bright: color-mix(in srgb, var(--tile-accent) 55%, transparent);
+  --glow: 0 0 0 1px color-mix(in srgb, var(--tile-accent) 45%, transparent), 0 0 22px color-mix(in srgb, var(--tile-accent) 30%, transparent);
+  --glow-2: var(--glow);
+  --focus-ring: color-mix(in srgb, var(--tile-accent) 70%, white);
+  --surface-1: rgb(255 255 255 / 0.035);
+  --surface-2: rgb(0 0 0 / 0.35);
+  --surface-3: rgb(255 255 255 / 0.08);
+
   position: relative;
   width: min(560px, 100%);
   max-height: 100%;
   overflow: auto;
-  padding: 28px;
-  border-radius: calc(var(--radius) + 6px);
+  padding: 30px;
+  border-radius: calc(var(--tile-radius) + 4px);
+  border: 1px solid rgb(255 255 255 / 0.12);
   background:
-    linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
-    var(--title-gradient) border-box;
-  border: 1px solid transparent;
-  box-shadow: var(--glow), var(--shadow-pop);
-  backdrop-filter: blur(var(--glass-blur));
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(90% 70% at 0% 0%, color-mix(in srgb, var(--tile-accent) 24%, transparent), transparent 70%),
+    radial-gradient(80% 60% at 100% 100%, color-mix(in srgb, var(--tile-accent) 12%, transparent), transparent 70%),
+    rgb(7 5 14 / 0.94);
+  box-shadow:
+    0 28px 70px rgb(0 0 0 / 0.7),
+    0 0 46px color-mix(in srgb, var(--tile-accent) 22%, transparent);
 }
 .panel[data-wide] {
   width: min(760px, 100%);
+}
+/* The card's inner frame. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: calc(var(--tile-radius) - 1px);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 44px color-mix(in srgb, var(--tile-accent) 14%, transparent);
+  pointer-events: none;
+}
+/* One sweep of light as it lands, like a card catching the light. */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    115deg,
+    transparent 40%,
+    color-mix(in srgb, var(--tile-accent) 22%, transparent) 50%,
+    rgb(255 255 255 / 0.12) 52%,
+    transparent 62%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  pointer-events: none;
+  animation: glint 1.1s 0.12s ease-out both;
+}
+@keyframes glint {
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.heading {
+  margin: 0 0 20px;
+}
+.kicker {
+  margin: 0 0 4px;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tile-accent) 70%, white);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--tile-accent) 60%, transparent);
+}
+/* The card's name: white, with a hard offset shadow in the accent. */
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow:
+    0.05em 0.05em 0 color-mix(in srgb, var(--tile-accent) 85%, black),
+    0 0 0.5em color-mix(in srgb, var(--tile-accent) 45%, transparent);
 }

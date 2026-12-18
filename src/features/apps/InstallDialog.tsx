@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react'
 import { installPlan, pickLibrary, type InstallPlan } from '@/lib/native'
 import { describe } from '@/lib/errors'
 import { formatBytes } from '@/lib/format'
-import { Modal } from '@/ui/Modal'
+import { appKicker, Modal, ModalHeading } from '@/ui/Modal'
+import { useHeldRoom } from '@/features/ambient/ambient'
 import { Toggle } from '@/ui/Toggle'
 import settings from '@/features/settings/Settings.module.css'
 import { cancelInstallDialog, confirmInstall, usePendingInstall } from './actions'
@@ -22,6 +23,7 @@ type Plan = { state: 'loading' } | { state: 'ready'; plan: InstallPlan } | { sta
 
 export function InstallDialog() {
   const app = usePendingInstall()
+  useHeldRoom(app)
   const [choice, setChoice] = useState<Choice>({ kind: 'saved' })
   const [plan, setPlan] = useState<Plan>({ state: 'loading' })
   const [shortcuts, setShortcuts] = useState(true)
@@ -57,12 +59,12 @@ export function InstallDialog() {
   }
 
   return (
-    <Modal open={app !== null} onClose={cancelInstallDialog} labelledBy="install-title">
+    <Modal open={app !== null} onClose={cancelInstallDialog} labelledBy="install-title" accent={app?.accent}>
       {app && (
-        <div style={{ ['--tile-accent' as string]: app.accent }}>
-          <h2 id="install-title" className={settings.heading}>
-            Install {app.name}
-          </h2>
+        <div>
+          <ModalHeading id="install-title" kicker={appKicker(app, 'Install')}>
+            {app.name}
+          </ModalHeading>
 
           <div className={styles.facts} aria-busy={plan.state === 'loading' || undefined}>
             <Fact label="Version" value={ready ? ready.version : null} />
@@ -128,7 +130,7 @@ export function InstallDialog() {
               Not now
             </button>
             <button
-              className={`${confirm.button} ${styles.go}`}
+              className={`${confirm.button} ${confirm.primary} ${styles.go}`}
               disabled={!ready || problem !== null}
               autoFocus
               onClick={() => ready && void confirmInstall(ready.library, shortcuts)}

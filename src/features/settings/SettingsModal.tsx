@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import type { CloseBehavior, Motion, Packing } from '@/lib/native'
-import { Modal } from '@/ui/Modal'
+import { Modal, ModalHeading } from '@/ui/Modal'
 import { Toggle } from '@/ui/Toggle'
 import { CloseChoice } from './CloseChoice'
 import { MotionChoice } from './MotionChoice'
@@ -23,9 +23,9 @@ export function SettingsModal({ open, onClose, closeBehavior, onCloseBehavior, m
       <button className={styles.dismiss} data-tip="Close settings" aria-label="Close settings" onClick={onClose}>
         <X size={18} />
       </button>
-      <h2 id="settings-title" className={styles.heading}>
+      <ModalHeading id="settings-title" kicker="Lunamere">
         Settings
-      </h2>
+      </ModalHeading>
       <h3 className={styles.section}>When I press X</h3>
       <CloseChoice value={closeBehavior} onChange={onCloseBehavior} />
       <h3 className={`${styles.section} ${styles.spaced}`}>Motion</h3>

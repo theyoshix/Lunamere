@@ -14,8 +14,9 @@
   border-bottom: 1px solid var(--border);
 }
 /* The wordmark's colour flow. */
-@keyframes bar-flow {
-  to { background-position: 200% 0; }
+@keyframes moon-drift {
+  from { background-position: 0% 0; }
+  to { background-position: 100% 0; }
 }
 
 /* Clicks fall through the brand to the bar, which is the drag region. */
@@ -31,13 +32,14 @@
   font-weight: 700;
   font-size: 15px;
   letter-spacing: 0.22em;
-  background: var(--title-gradient);
-  background-size: 200% 100%;
+  /* Moonlight, like the logo beside it: a slow band of light drifts across. */
+  background: var(--hub-moonlight);
+  background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(var(--text-glow));
-  animation: bar-flow 8s linear infinite;
+  filter: drop-shadow(0 0 8px color-mix(in srgb, var(--hub-accent) 45%, transparent));
+  animation: moon-drift 14s ease-in-out infinite alternate;
 }
 
 .controls {

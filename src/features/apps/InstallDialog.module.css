@@ -120,14 +120,6 @@
 .actions {
   margin-top: 22px;
 }
-.go {
-  border-color: color-mix(in srgb, var(--tile-accent) 75%, transparent);
-  background: color-mix(in srgb, var(--tile-accent) 28%, transparent);
-}
-.go:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tile-accent) 42%, transparent);
-  box-shadow: 0 0 24px color-mix(in srgb, var(--tile-accent) 45%, transparent);
-}
 .go:disabled,
 .folder button:disabled {
   opacity: 0.45;

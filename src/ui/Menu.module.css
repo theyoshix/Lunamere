@@ -5,15 +5,48 @@
 }
 
 .panel {
-  min-width: 210px;
+  /* Drawn like a card, in one colour (see Modal.module.css). */
+  --accent-2: color-mix(in srgb, var(--tile-accent) 62%, white);
+  --accent-soft: color-mix(in srgb, var(--tile-accent) 20%, transparent);
+  --focus-ring: color-mix(in srgb, var(--tile-accent) 70%, white);
+  --tile-sheen: color-mix(in srgb, var(--tile-accent) 30%, transparent);
+
+  position: relative;
+  min-width: 220px;
   padding: 6px;
   border-radius: var(--radius);
+  border: 1px solid rgb(255 255 255 / 0.12);
   background:
-    linear-gradient(var(--surface-3), var(--surface-3)) padding-box,
-    var(--title-gradient) border-box;
-  border: 1px solid transparent;
-  box-shadow: var(--glow), var(--shadow-pop);
-  backdrop-filter: blur(var(--glass-blur));
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--tile-accent) 24%, transparent), transparent 70%),
+    rgb(7 5 14 / 0.95);
+  box-shadow:
+    0 18px 44px rgb(0 0 0 / 0.65),
+    0 0 30px color-mix(in srgb, var(--tile-accent) 24%, transparent);
+}
+/* The card's inner frame. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: calc(var(--radius) - 3px);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  pointer-events: none;
+}
+
+/* What the menu is for, set like the card's number. */
+.heading {
+  padding: 6px 10px 7px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tile-accent) 30%, transparent);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--tile-accent) 70%, white);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--tile-accent) 60%, transparent);
 }
 
 .item {
@@ -80,5 +113,5 @@
 .separator {
   height: 1px;
   margin: 5px 6px;
-  background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tile-accent) 45%, transparent), transparent);
 }
