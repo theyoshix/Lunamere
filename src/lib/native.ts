@@ -57,4 +57,28 @@ export const launchApp = (id: string) => invoke<void>('launch_app', { id })
 export const focusApp = (id: string) => invoke<void>('focus_app', { id })
 export const cancelInstall = (id: string) => invoke<void>('cancel_install', { id })
 export const openReleases = (id: string) => invoke<void>('open_releases', { id })
-export const uninstallApp = (id: string) => invoke<void>('uninstall_app', { id })
+/** Uninstalls; with `deleteData`, its data goes too (see dataReport). */
+export const uninstallApp = (id: string, deleteData: boolean) => invoke<void>('uninstall_app', { id, deleteData })
+
+/** One of an app's folders in AppData. */
+export interface DataFolder {
+  path: string
+  label: string
+  /** Holds things you made: unsaved buffers, scratchpads. */
+  hasContent: boolean
+  /** Left by an earlier version; the app no longer uses it. */
+  legacy: boolean
+  bytes: number
+  /** Of `bytes`, how much is cache. */
+  cacheBytes: number
+}
+export interface DataReport {
+  folders: DataFolder[]
+  /** The app is open: nothing can be cleared. */
+  running: boolean
+}
+export const dataReport = (id: string) => invoke<DataReport>('data_report', { id })
+/** Returns bytes freed. */
+export const clearCache = (id: string) => invoke<number>('clear_cache', { id })
+/** Caches deleted, the rest to the Recycle Bin. `legacy`: earlier versions' folders. Returns bytes freed. */
+export const deleteData = (id: string, legacy: boolean) => invoke<number>('delete_data', { id, legacy })

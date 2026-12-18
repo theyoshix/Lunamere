@@ -35,3 +35,23 @@
   background: color-mix(in srgb, var(--danger) 36%, transparent);
   box-shadow: 0 0 22px color-mix(in srgb, var(--danger) 40%, transparent);
 }
+
+.reveal {
+  overflow: hidden;
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+}
+.warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border-left: 3px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.spaced {
+  margin-top: 22px;
+}

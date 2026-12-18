@@ -148,7 +148,10 @@ pub fn run() {
             apps::cancel_install,
             apps::open_releases,
             apps::install_plan,
-            apps::pick_library
+            apps::pick_library,
+            apps::data_report,
+            apps::clear_cache,
+            apps::delete_data
         ])
         .run(tauri::generate_context!())
         .expect("error while running the hub");

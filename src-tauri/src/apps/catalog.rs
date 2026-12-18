@@ -13,6 +13,32 @@ pub struct CatalogEntry {
     pub pubkey: &'static str,
     /// Where "Open on GitHub" goes: the app's releases.
     pub releases_page: &'static str,
+    /// The app's exe name; data is never touched while a process of this name runs.
+    pub exe_name: &'static str,
+    /// Every folder the app keeps data in, and only these: the hub never
+    /// deletes by pattern. Taken from the apps' code (identifier folders,
+    /// Omega's own config folder) and their earlier identifiers.
+    pub data: &'static [DataDir],
+}
+
+/// Roaming is %APPDATA%; Local is %LOCALAPPDATA%.
+#[derive(Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Base {
+    Roaming,
+    Local,
+}
+
+pub struct DataDir {
+    pub base: Base,
+    /// One folder name, directly in `base`.
+    pub name: &'static str,
+    /// What's in it, in plain words.
+    pub label: &'static str,
+    /// Holds things you made (unsaved buffers, scratchpads): the dialogs warn.
+    pub has_content: bool,
+    /// Left by an earlier version under an old identifier; the app no longer uses it.
+    pub legacy: bool,
 }
 
 /// The manifest entry for the per-user NSIS installer.
@@ -25,6 +51,13 @@ pub const CATALOG: &[CatalogEntry] = &[
         manifest_url: "https://github.com/theyoshix/Inkwell/releases/latest/download/latest.json",
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc3QUU0ODYyMTQ4RkY3NzcKUldSMzk0OFVZa2l1ZDJCQndGcHIyL3FVdjlweUFFVDFLTW9UWGhpQkVSQ1NLZzFDOElrcnBRWXAK",
         releases_page: "https://github.com/theyoshix/Inkwell/releases",
+        exe_name: "inkwell.exe",
+        data: &[
+            // Inkwell keeps its settings in WebView storage, so they share
+            // this folder with its cache. Manuscripts are files you chose.
+            DataDir { base: Base::Local, name: "app.inkwell.desktop", label: "Settings, recent projects, dictionaries and AI setup, plus its cache", has_content: false, legacy: false },
+            DataDir { base: Base::Roaming, name: "app.inkwell.desktop", label: "App data", has_content: false, legacy: false },
+        ],
     },
     CatalogEntry {
         id: "notepad-omega",
@@ -32,6 +65,17 @@ pub const CATALOG: &[CatalogEntry] = &[
         manifest_url: "https://raw.githubusercontent.com/theyoshix/notepad-omega-releases/main/update.json",
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY1RDAzM0FDMjA5RDRDMDAKUldRQVRKMGdyRFBROVlZY3NGcnlOOHlFMnh6ejRleXFHWHZHN1dHS09zaFU0c2NlTU9zcnZZVW0K",
         releases_page: "https://github.com/theyoshix/notepad-omega-releases/releases",
+        exe_name: "notepad-omega.exe",
+        data: &[
+            // Omega's own folder (paths.rs), not named after its identifier:
+            // Tauri's uninstaller misses it.
+            DataDir { base: Base::Roaming, name: "notepad-omega", label: "Settings, unsaved buffers, scratchpads, history and AI conversations", has_content: true, legacy: false },
+            DataDir { base: Base::Roaming, name: "NotepadOmega", label: "Window position, avatar and chat background", has_content: false, legacy: false },
+            DataDir { base: Base::Local, name: "NotepadOmega", label: "Its cache and downloaded language runtimes", has_content: false, legacy: false },
+            DataDir { base: Base::Roaming, name: "com.notepadOmega", label: "From an earlier version", has_content: false, legacy: true },
+            DataDir { base: Base::Local, name: "com.notepadOmega", label: "From an earlier version", has_content: false, legacy: true },
+            DataDir { base: Base::Local, name: "com.cecil.notepad-omega", label: "From an earlier version", has_content: false, legacy: true },
+        ],
     },
 ];
 

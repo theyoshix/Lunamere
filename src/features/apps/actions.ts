@@ -38,8 +38,10 @@ export async function openReleases(app: AppEntry) {
   }
 }
 
-// The apps waiting for the install dialog or the uninstall confirmation.
+// The apps waiting for the install dialog, the uninstall confirmation, or
+// the storage dialog.
 let pending: AppEntry | null = null
+let pendingStorage: AppEntry | null = null
 let pendingInstall: AppEntry | null = null
 const listeners = new Set<() => void>()
 const changed = () => listeners.forEach((l) => l())
@@ -67,6 +69,20 @@ export async function confirmInstall(library: string, shortcuts: boolean) {
   }
 }
 
+export function openStorage(app: AppEntry) {
+  pendingStorage = app
+  changed()
+}
+
+export function closeStorage() {
+  pendingStorage = null
+  changed()
+}
+
+export function usePendingStorage() {
+  return useSyncExternalStore(subscribe, () => pendingStorage)
+}
+
 export function usePendingInstall() {
   return useSyncExternalStore(subscribe, () => pendingInstall)
 }
@@ -81,13 +97,13 @@ export function cancelUninstall() {
   changed()
 }
 
-export async function confirmUninstall() {
+export async function confirmUninstall(deleteData: boolean) {
   const app = pending
   pending = null
   changed()
   if (!app) return
   try {
-    await uninstallApp(app.id)
+    await uninstallApp(app.id, deleteData)
   } catch (e) {
     reportError(e, `Couldn't uninstall ${app.name}`)
   }

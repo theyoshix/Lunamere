@@ -14,6 +14,32 @@ const settings: Settings = { closeBehavior: 'tray', motion: 'full', packing: 'or
 const DEFAULT_LIBRARY = 'C:\\Users\\you\\AppData\\Local'
 let mockLibrary = DEFAULT_LIBRARY
 
+// Pretend AppData, shaped like a real machine's (sizes in MB).
+const MB = 1024 * 1024
+type MockFolder = { path: string; label: string; hasContent: boolean; legacy: boolean; mb: number; cacheMb: number }
+const mockData: Record<string, MockFolder[]> = {
+  inkwell: [
+    { path: 'C:\\Users\\you\\AppData\\Local\\app.inkwell.desktop', label: 'Settings, recent projects, dictionaries and AI setup, plus its cache', hasContent: false, legacy: false, mb: 362, cacheMb: 340 },
+  ],
+  'notepad-omega': [
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\notepad-omega', label: 'Settings, unsaved buffers, scratchpads, history and AI conversations', hasContent: true, legacy: false, mb: 0.2, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\NotepadOmega', label: 'Window position, avatar and chat background', hasContent: false, legacy: false, mb: 0.6, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\NotepadOmega', label: 'Its cache and downloaded language runtimes', hasContent: false, legacy: false, mb: 886, cacheMb: 664 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\com.notepadOmega', label: 'From an earlier version', hasContent: false, legacy: true, mb: 279, cacheMb: 261 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\com.cecil.notepad-omega', label: 'From an earlier version', hasContent: false, legacy: true, mb: 875, cacheMb: 658 },
+  ],
+}
+const report = (id: string) => ({
+  running: false,
+  folders: (mockData[id] ?? []).map(({ mb, cacheMb, ...f }) => ({ ...f, bytes: mb * MB, cacheBytes: cacheMb * MB })),
+})
+const wipe = (id: string, which: (f: MockFolder) => boolean) => {
+  const all = mockData[id] ?? []
+  const gone = all.filter(which)
+  mockData[id] = all.filter((f) => !which(f))
+  return gone.reduce((n, f) => n + f.mb * MB, 0)
+}
+
 const changed = () => setTimeout(() => void emit('settings-changed', { ...settings }))
 
 mockWindows('main')
@@ -30,6 +56,7 @@ mockIPC(
       case 'cancel_install': {
         const app = APPS.find((x) => x.id === a.id)
         if (cmd === 'install_app') mockLibrary = a.library as string
+        if (cmd === 'uninstall_app' && a.deleteData) wipe(a.id as string, (f) => !f.legacy)
         const run = { install_app: simulateInstall, launch_app: simulateLaunch, uninstall_app: simulateUninstall, cancel_install: simulateCancel }[cmd]
         if (app) run(app)
         return null
@@ -54,6 +81,18 @@ mockIPC(
       }
       case 'pick_library':
         return 'D:\\Games'
+      case 'data_report':
+        return new Promise((r) => setTimeout(() => r(report(a.id as string)), 300))
+      case 'clear_cache': {
+        const folders = mockData[a.id as string] ?? []
+        const freed = folders.filter((f) => !f.legacy).reduce((n, f) => n + f.cacheMb * MB, 0)
+        for (const f of folders) if (!f.legacy) (f.mb -= f.cacheMb), (f.cacheMb = 0)
+        return new Promise((r) => setTimeout(() => r(freed), 700))
+      }
+      case 'delete_data': {
+        const freed = wipe(a.id as string, (f) => f.legacy === a.legacy)
+        return new Promise((r) => setTimeout(() => r(freed), 700))
+      }
       case 'open_releases':
         console.info('[mock] would open the releases page for', a.id)
         return null

@@ -3,6 +3,7 @@
 //! (src/features/apps/status.ts) mirrors the one here.
 
 mod catalog;
+mod data;
 mod detect;
 mod install;
 pub mod location;
@@ -404,7 +405,7 @@ pub fn focus_app(id: String) -> Result<(), String> {
 /// settings are kept: Tauri's uninstaller only deletes app data when you tick
 /// its checkbox, which a silent run never shows.
 #[tauri::command]
-pub async fn uninstall_app(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn uninstall_app(app: AppHandle, id: String, delete_data: bool) -> Result<(), String> {
     let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
     let name = entry.product_name;
     let Some(found) = detect::installed(name) else {
@@ -450,6 +451,44 @@ pub async fn uninstall_app(app: AppHandle, id: String) -> Result<(), String> {
         Ok(Err(e)) => Err(format!("{name}'s uninstaller didn't start: {e}")),
         Err(e) => Err(e.to_string()),
     };
+    // Its data only once the app itself is gone, and only if you asked.
+    let result = match result {
+        Ok(()) if delete_data => {
+            let app2 = app.clone();
+            tauri::async_runtime::spawn_blocking(move || data::delete(&app2, entry, false))
+                .await
+                .map_err(|e| e.to_string())
+                .and_then(|r| r.map(|_| ()))
+                .map_err(|e| format!("{name} was uninstalled, but not all of its data went. {e}"))
+        }
+        other => other,
+    };
     set_busy(&app, entry.id, None);
     result
+}
+
+/// What the app keeps in AppData, with sizes.
+#[tauri::command]
+pub async fn data_report(app: AppHandle, id: String) -> Result<data::Report, String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    tauri::async_runtime::spawn_blocking(move || data::report(&app, entry)).await.map_err(|e| e.to_string())
+}
+
+/// Deletes the app's caches; returns bytes freed.
+#[tauri::command]
+pub async fn clear_cache(app: AppHandle, id: String) -> Result<u64, String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    tauri::async_runtime::spawn_blocking(move || data::clear_cache(&app, entry)).await.map_err(|e| e.to_string())?
+}
+
+/// Removes the app's data (or, with `legacy`, what earlier versions left):
+/// caches outright, the rest to the Recycle Bin. Returns bytes freed.
+#[tauri::command]
+pub async fn delete_data(app: AppHandle, id: String, legacy: bool) -> Result<u64, String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    let busy = app.state::<AppsState>().busy.lock().unwrap().contains_key(entry.id);
+    if busy {
+        return Err(format!("{} is busy installing or uninstalling. Try again when it's done.", entry.product_name));
+    }
+    tauri::async_runtime::spawn_blocking(move || data::delete(&app, entry, legacy)).await.map_err(|e| e.to_string())?
 }

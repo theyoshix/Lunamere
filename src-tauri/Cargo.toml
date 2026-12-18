@@ -35,7 +35,7 @@ windows-core = "0.62"
 # Finding installed apps, and whether they're running (apps/detect.rs, apps/process.rs).
 winreg = "0.56"
 # ...and bringing a running app's window to the front (apps/window.rs).
-windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell"] }
 
 [profile.release]
 strip = true

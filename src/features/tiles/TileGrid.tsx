@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AppWindow, CircleX, Download, ExternalLink, Play, Trash2, X } from 'lucide-react'
+import { AppWindow, CircleX, Download, ExternalLink, HardDrive, Play, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
 import { APPS, type AppEntry } from './apps'
 import { useDemoTiles } from './demoTiles'
 import { dimRoom, lightRoom } from '@/features/ambient/ambient'
-import { cancelInstallOf, openReleases, primaryAction, requestUninstall } from '@/features/apps/actions'
+import { cancelInstallOf, openReleases, openStorage, primaryAction, requestUninstall } from '@/features/apps/actions'
 import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
 import { LaunchBurst, type Burst } from './LaunchBurst'
@@ -170,6 +170,7 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
               : { label: 'Launch', icon: <Play size={14} />, disabled: status.kind !== 'installed', onSelect: () => void primaryAction(app) },
           'separator',
           { label: 'Open on GitHub', icon: <ExternalLink size={14} />, onSelect: () => void openReleases(app) },
+          { label: 'Storage…', icon: <HardDrive size={14} />, onSelect: () => openStorage(app) },
           ...(installed
             ? [
                 'separator' as const,

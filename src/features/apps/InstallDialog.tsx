@@ -7,6 +7,7 @@ import { AlertTriangle, Download, FolderOpen, HardDrive, RotateCcw } from 'lucid
 import { useEffect, useState } from 'react'
 import { installPlan, pickLibrary, type InstallPlan } from '@/lib/native'
 import { describe } from '@/lib/errors'
+import { formatBytes } from '@/lib/format'
 import { Modal } from '@/ui/Modal'
 import { Toggle } from '@/ui/Toggle'
 import settings from '@/features/settings/Settings.module.css'
@@ -167,14 +168,4 @@ function Path({ target }: { target: string }) {
       <span className={styles.pathApp}>{target.slice(cut + 1)}</span>
     </bdi>
   )
-}
-
-function formatBytes(n: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let i = 0
-  while (n >= 1024 && i < units.length - 1) {
-    n /= 1024
-    i++
-  }
-  return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)} ${units[i]}`
 }

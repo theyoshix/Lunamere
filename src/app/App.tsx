@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AmbientField } from '@/features/ambient/AmbientField'
 import { useAppStatusSync } from '@/features/apps/sync'
 import { InstallDialog } from '@/features/apps/InstallDialog'
+import { StorageDialog } from '@/features/apps/StorageDialog'
 import { UninstallConfirm } from '@/features/apps/UninstallConfirm'
 import { FirstLaunch } from '@/features/firstLaunch/FirstLaunch'
 import { SettingsModal } from '@/features/settings/SettingsModal'
@@ -84,6 +85,7 @@ export function App({ settings }: { settings: Settings | null }) {
         />
         <InstallDialog />
         <UninstallConfirm />
+        <StorageDialog />
       </ErrorBoundary>
     </div>
   )

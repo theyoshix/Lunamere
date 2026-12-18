@@ -24,7 +24,7 @@ use windows::core::PWSTR;
 pub struct Process {
     pid: u32,
     /// The exe's file name, lowercased.
-    name: String,
+    pub name: String,
 }
 
 pub fn snapshot() -> Vec<Process> {
