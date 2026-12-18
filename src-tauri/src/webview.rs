@@ -38,3 +38,26 @@ pub fn harden(window: &tauri::WebviewWindow) {
 
 #[cfg(not(windows))]
 pub fn harden(_window: &tauri::WebviewWindow) {}
+
+/// Tells WebView2 whether the window can be seen. Tauri hides and minimises
+/// the window without telling its webview, so the page would keep drawing in
+/// the tray or the taskbar. Told it's hidden, WebView2 reports the page as
+/// hidden (the page then stops its loops and pauses every animation, see
+/// noBrowserDefaults.ts), stops rendering it, and throttles its timers.
+#[cfg(windows)]
+pub fn set_shown(window: &tauri::WebviewWindow, shown: bool) {
+    let _ = window.with_webview(move |webview: tauri::webview::PlatformWebview| {
+        // SAFETY: a COM call on the webview's own controller, on the main thread.
+        let _ = unsafe { webview.controller().SetIsVisible(shown) };
+    });
+}
+
+/// After a resize: minimised counts as hidden.
+pub fn sync_minimised(window: &tauri::WebviewWindow) {
+    let minimised = window.is_minimized().unwrap_or(false);
+    let visible = window.is_visible().unwrap_or(true);
+    set_shown(window, visible && !minimised);
+}
+
+#[cfg(not(windows))]
+pub fn set_shown(_window: &tauri::WebviewWindow, _shown: bool) {}

@@ -252,7 +252,6 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   white-space: nowrap;
-  backdrop-filter: blur(6px);
 }
 .statusIcon {
   width: 1.15em;

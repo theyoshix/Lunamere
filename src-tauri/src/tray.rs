@@ -55,10 +55,12 @@ fn build(app: &AppHandle) -> tauri::Result<()> {
 /// Brings the hub back from the tray, minimised or behind other windows.
 pub fn show_main(app: &AppHandle) {
     if let Some(menu) = app.get_webview_window("tray-menu") {
+        crate::webview::set_shown(&menu, false);
         let _ = menu.hide();
     }
     if let Some(w) = app.get_webview_window("main") {
         SHOWN.store(true, Ordering::Relaxed);
+        crate::webview::set_shown(&w, true);
         let _ = w.show();
         let _ = w.unminimize();
         let _ = w.set_focus();
@@ -81,6 +83,7 @@ fn open_menu(app: &AppHandle, at: PhysicalPosition<f64>) {
         y = y.clamp(top, (bottom - h).max(top));
     }
     let _ = menu.set_position(PhysicalPosition::new(x, y));
+    crate::webview::set_shown(&menu, true);
     let _ = menu.show();
     let _ = menu.set_focus();
 }

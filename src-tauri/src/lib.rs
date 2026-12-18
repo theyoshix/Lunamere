@@ -75,6 +75,7 @@ fn close(app: &AppHandle) {
     if settings::close_behavior(app) == Some(CloseBehavior::Tray) {
         for label in ["tray-menu", "main"] {
             if let Some(w) = app.get_webview_window(label) {
+                webview::set_shown(&w, false);
                 let _ = w.hide();
             }
         }
@@ -133,7 +134,16 @@ pub fn run() {
                 close(window.app_handle());
             }
             ("tray-menu", WindowEvent::Focused(false)) => {
+                if let Some(w) = window.app_handle().get_webview_window("tray-menu") {
+                    webview::set_shown(&w, false);
+                }
                 let _ = window.hide();
+            }
+            // Minimising and restoring arrive as resizes.
+            ("main", WindowEvent::Resized(_)) => {
+                if let Some(w) = window.app_handle().get_webview_window("main") {
+                    webview::sync_minimised(&w);
+                }
             }
             _ => {}
         })

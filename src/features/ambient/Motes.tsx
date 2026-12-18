@@ -18,6 +18,10 @@ import { createClock, reducedMotion } from './clock'
 /** Motes per megapixel of window, capped. */
 const DENSITY = 70
 const MAX_MOTES = 140
+/** The motes drift at 6 to 22 pixels a second: 30 frames a second is smooth
+    for that, and each frame also makes the compositor redo the blurred title
+    bar above them. Uncapped they'd run at the screen's rate, 144 and up. */
+const FRAME_MIN_MS = 1000 / 30 - 2
 /** Seconds for a mote's colour to mostly catch up with the room. */
 const COLOUR_EASE_S = 0.35
 /** Seconds to change shape between dots and hex sparks. */
@@ -154,7 +158,11 @@ export function Motes() {
     }
 
     let frame = 0
+    let last = 0
     const tick = (now: number) => {
+      frame = requestAnimationFrame(tick)
+      if (now - last < FRAME_MIN_MS) return
+      last = now
       const dt = clock.tick(now)
       const want = target()
       const k = 1 - Math.exp(-dt / COLOUR_EASE_S)
@@ -171,7 +179,6 @@ export function Motes() {
         else if (m.y > height + 10) Object.assign(m, spawn('above'))
       }
       draw(clock.now)
-      frame = requestAnimationFrame(tick)
     }
 
     // Run, or paint one still frame, depending on motion and visibility.
