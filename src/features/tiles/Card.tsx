@@ -11,31 +11,45 @@
 // At rest, the figure breathes and a glint crosses the card now and then.
 //
 // The app's state shows on the card: installing fills it with the app's
-// colour from the bottom up, finishing sets off a flash and a shockwave, and
-// installed cards flip now and then to show their back.
+// colour from the bottom up, and finishing sets off a flash and a shockwave.
+//
+// The card turns over only when there's something to say: once after an
+// install ("Just installed"), once when the app has updated itself since you
+// last saw it ("Updated"), and when you ask for its Details.
 import { motion, useAnimate, useMotionTemplate, useReducedMotionConfig, useTransform } from 'motion/react'
 import { Check, Download, LoaderCircle, Rocket, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import type { AppStatus } from '@/features/apps/status'
+import { markSeen, seenVersion } from '@/features/apps/seenVersions'
+import { versionOf, type AppStatus } from '@/features/apps/status'
 import type { AppEntry } from './apps'
 import styles from './Card.module.css'
 import type { CardPointer } from './useCardPointer'
 
-/** Seconds between flips to the back face, and how long the back stays up. */
-const FLIP_EVERY_S = 14
-const BACK_FOR_S = 5
+/** What the back of the card shows. */
+type BackView =
+  | { kind: 'details' }
+  | { kind: 'installed'; version: string }
+  | { kind: 'updated'; from: string; to: string }
+
+/** How long news stays on the back before the card turns home. */
+const NEWS_FOR_S = 5
+/** After an install, the flash and the ring play out before the card turns. */
+const NEWS_AFTER_INSTALL_S = 1.4
+const DETAILS: BackView = { kind: 'details' }
+const viewKey = (v: BackView | null) => (v ? JSON.stringify(v) : 'front')
 
 export function Card({
   app,
   pointer,
   status,
-  active,
+  details,
   breakOut,
 }: {
   app: AppEntry
   pointer: CardPointer
   status: AppStatus
-  active: boolean
+  /** Show the back with the app's details, until this goes false. */
+  details: boolean
   /** Whether the figure may rise above the card: not when a card sits above. */
   breakOut: boolean
 }) {
@@ -72,7 +86,12 @@ export function Card({
 
   const [scope, animate] = useAnimate<HTMLDivElement>()
   const flipper = useRef<HTMLDivElement>(null)
-  const [face, setFace] = useState<'front' | 'back'>('front')
+  /** What the back is showing, or null while the front is up. */
+  const [shown, setShown] = useState<BackView | null>(null)
+  const shownKey = useRef('front')
+  const [news, setNews] = useState<BackView | null>(null)
+  const newsTimer = useRef(0)
+  useEffect(() => () => window.clearTimeout(newsTimer.current), [])
   const [burst, setBurst] = useState(0)
 
   // Finishing an install: the card pops, light sweeps across it, and a ring
@@ -82,53 +101,75 @@ export function Card({
     const was = previous.current
     previous.current = status.kind
     if (was === 'installing' && status.kind === 'installed') {
+      const version = status.version
+      markSeen(app.id, version)
+      window.clearTimeout(newsTimer.current)
+      newsTimer.current = window.setTimeout(() => setNews({ kind: 'installed', version }), NEWS_AFTER_INSTALL_S * 1000)
       setBurst((n) => n + 1)
       if (!reduced) void animate(scope.current, { scale: [1, 1.07, 1] }, { duration: 0.7, ease: [0.2, 0.9, 0.3, 1.3] })
     }
-  }, [status.kind, reduced, animate, scope])
+  }, [status, reduced, animate, scope, app.id])
 
-  // Live tile: installed and running cards turn over now and then to show
-  // their back, but never while you're pointing at them.
-  const canFlip = !reduced && (status.kind === 'installed' || status.kind === 'running')
-  const activeRef = useRef(active)
-  activeRef.current = active
+  // An app that updated itself since you last saw it says so. Uninstalling
+  // forgets what you saw, so a later install isn't announced as an update.
+  const version = versionOf(status)
   useEffect(() => {
-    if (!canFlip) {
-      setFace('front')
-      return
-    }
-    let cancelled = false
+    if (status.kind === 'uninstalling') return markSeen(app.id, null)
+    if (!version || status.kind === 'installing') return
+    const seen = seenVersion(app.id)
+    markSeen(app.id, version)
+    if (seen && seen !== version) setNews({ kind: 'updated', from: seen, to: version })
+  }, [app.id, version, status.kind])
+
+  // News stays up a few seconds, counted only while the window is showing.
+  useEffect(() => {
+    if (!news) return
     let timer = 0
-    const turn = async (to: 'front' | 'back') => {
-      const el = flipper.current
-      if (!el || cancelled) return
+    const start = () => {
+      if (!document.hidden && !timer) timer = window.setTimeout(() => setNews(null), NEWS_FOR_S * 1000)
+    }
+    start()
+    document.addEventListener('visibilitychange', start)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', start)
+    }
+  }, [news])
+
+  // Turn the card to whatever it should show: Details while asked for, news
+  // while there is some, otherwise its front.
+  const wanted = details ? DETAILS : news
+  const wantedKey = viewKey(wanted)
+  const wantedRef = useRef(wanted)
+  wantedRef.current = wanted
+  useEffect(() => {
+    const el = flipper.current
+    let cancelled = false
+    const target = wantedRef.current
+    void (async () => {
+      if (!el || reduced) {
+        setShown(target)
+        shownKey.current = wantedKey
+        return
+      }
+      // Already showing it (a turn was cut short): just settle flat.
+      if (shownKey.current === wantedKey) {
+        await animate(el, { rotateY: 0 }, { duration: 0.2 })
+        return
+      }
       await animate(el, { rotateY: 90 }, { duration: 0.22, ease: 'easeIn' })
       if (cancelled) return
-      setFace(to)
+      setShown(target)
+      shownKey.current = wantedKey
       await animate(el, { rotateY: [-90, 0] }, { duration: 0.34, ease: [0.2, 0.9, 0.3, 1.15] })
-    }
-    const cycle = (delayS: number) => {
-      timer = window.setTimeout(async () => {
-        if (cancelled) return
-        if (activeRef.current || document.hidden) return cycle(3)
-        await turn('back')
-        timer = window.setTimeout(async () => {
-          await turn('front')
-          cycle(FLIP_EVERY_S)
-        }, BACK_FOR_S * 1000)
-      }, delayS * 1000)
-    }
-    // The first flip comes a while after installing, staggered by card.
-    cycle(6 + (app.number % 5) * 2.7)
+    })()
     return () => {
       cancelled = true
-      window.clearTimeout(timer)
-      if (flipper.current) flipper.current.style.transform = ''
     }
-  }, [canFlip, animate, app.number])
+  }, [wantedKey, reduced, animate])
 
   const { figure } = app.art
-  const back = face === 'back'
+  const back = shown !== null
 
   return (
     <motion.div ref={scope} className={styles.card} style={style as never} data-state={status.kind}>
@@ -151,7 +192,7 @@ export function Card({
           </div>
         )}
 
-        {back ? <BackFace app={app} status={status} /> : <FrontFace app={app} status={status} hasFigure={!!figure} />}
+        {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} hasFigure={!!figure} />}
 
         <div className={styles.glare} />
       </div>
@@ -239,8 +280,8 @@ function InstallFill({ draining = false }: { draining?: boolean }) {
   )
 }
 
-function BackFace({ app, status }: { app: AppEntry; status: AppStatus }) {
-  const version = 'version' in status ? status.version : ''
+function BackFace({ app, status, view }: { app: AppEntry; status: AppStatus; view: BackView }) {
+  const version = versionOf(status) ?? ''
   const opened =
     status.kind === 'running' ? 'Open right now' : status.kind === 'installed' ? lastOpenedText(status.lastOpened) : ''
   return (
@@ -249,12 +290,30 @@ function BackFace({ app, status }: { app: AppEntry; status: AppStatus }) {
         {String(app.number).padStart(2, '0')}
       </span>
       <div className={styles.backBody}>
+        {view.kind !== 'details' && (
+          <span className={styles.backNews}>{view.kind === 'installed' ? 'Just installed' : 'Updated'}</span>
+        )}
         <span className={styles.backName}>{app.name}</span>
         <dl className={styles.details}>
-          <dt>Version</dt>
-          <dd>{version}</dd>
-          <dt>Last opened</dt>
-          <dd>{opened}</dd>
+          {view.kind === 'updated' ? (
+            <>
+              <dt>Was</dt>
+              <dd>v{view.from}</dd>
+              <dt>Now</dt>
+              <dd>v{view.to}</dd>
+            </>
+          ) : (
+            <>
+              <dt>Version</dt>
+              <dd>v{view.kind === 'installed' ? view.version : version}</dd>
+              {view.kind === 'details' && opened && (
+                <>
+                  <dt>Last opened</dt>
+                  <dd>{opened}</dd>
+                </>
+              )}
+            </>
+          )}
         </dl>
         <span className={styles.backHint}>{status.kind === 'running' ? 'Click to switch to it' : 'Click to launch'}</span>
       </div>

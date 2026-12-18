@@ -582,6 +582,18 @@
   flex-direction: column;
   gap: clamp(6px, 3cqmin, 16px);
 }
+.backNews {
+  align-self: flex-start;
+  padding: 0.3em 0.8em;
+  border: 1px solid color-mix(in srgb, var(--tile-accent) 70%, transparent);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--tile-accent) 55%, white);
+  font-size: clamp(9px, 4cqmin, 13px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px var(--tile-accent);
+}
 .backName {
   font-family: var(--font-display);
   font-size: clamp(14px, 10cqmin, 48px);

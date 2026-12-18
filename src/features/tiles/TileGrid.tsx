@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { AppWindow, CircleX, Download, ExternalLink, HardDrive, Play, Trash2, X } from 'lucide-react'
+import { AppWindow, CircleX, Download, ExternalLink, HardDrive, Info, Play, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
@@ -93,7 +93,8 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
   const openMenu = useContextMenu()
   const pointer = useCardPointer()
   const status = useAppStatus(app.id)
-  const [active, setActive] = useState(false)
+  /** The card turned over to its details, from the menu. */
+  const [details, setDetails] = useState(false)
   const [burst, setBurst] = useState<Burst | null>(null)
   const ref = useRef<HTMLButtonElement>(null)
 
@@ -107,16 +108,36 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
     lightRoom(app.palette, el, app.effect)
   }, [launching, app.palette, app.effect])
 
+  // Details stay up until the pointer leaves the card (see leave), a press
+  // lands somewhere else, Escape, or the window loses focus.
+  useEffect(() => {
+    if (!details) return
+    const close = () => setDetails(false)
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) close()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('blur', close)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('blur', close)
+    }
+  }, [details])
+
   const gridPlace: CSSProperties = place
     ? { gridColumn: `${place.col + 1} / span ${place.w}`, gridRow: `${place.row + 1} / span ${place.h}` }
     : {}
 
   const enter = (el: HTMLElement) => {
-    setActive(true)
     lightRoom(app.palette, el, app.effect)
   }
   const leave = () => {
-    setActive(false)
+    setDetails(false)
     pointer.onPointerLeave()
     dimRoom()
   }
@@ -167,6 +188,7 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
             : status.kind === 'running'
               ? { label: 'Switch to', icon: <AppWindow size={14} />, onSelect: () => void primaryAction(app) }
               : { label: 'Launch', icon: <Play size={14} />, disabled: status.kind !== 'installed', onSelect: () => void primaryAction(app) },
+          ...(installed ? [{ label: 'Details', icon: <Info size={14} />, onSelect: () => setDetails(true) }] : []),
           'separator',
           { label: 'Open on GitHub', icon: <ExternalLink size={14} />, onSelect: () => void openReleases(app) },
           { label: 'Storage…', icon: <HardDrive size={14} />, onSelect: () => openStorage(app) },
@@ -188,7 +210,7 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
       }
     >
       {/* Only the top row has open space above it for figures to break into. */}
-      <Card app={app} pointer={pointer} status={status} active={active} breakOut={!place || place.row === 0} />
+      <Card app={app} pointer={pointer} status={status} details={details} breakOut={!place || place.row === 0} />
       {burst && <LaunchBurst key={burst.id} burst={burst} onDone={() => setBurst(null)} />}
     </motion.button>
     {/* Beside the card, not inside it: a button can't hold another button. */}
