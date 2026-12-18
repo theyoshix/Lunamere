@@ -77,9 +77,16 @@ mod tests {
         let home = std::env::var("USERPROFILE").unwrap();
         let mine = check(&Path::new(&home).join("Not yet made").join("Apps"));
         assert!(mine.problem.is_none() && mine.free_bytes.unwrap() > 0, "your own folder should do");
-        assert!(check(Path::new(r"C:\Program Files")).problem.is_some(), "Program Files needs admin");
         assert!(check(Path::new(r"Q:\Apps")).problem.is_some() || Path::new(r"Q:\").exists());
         assert!(check(Path::new(r"relative\path")).problem.is_some());
         assert!(!Path::new(&home).join("Not yet made").exists(), "checking leaves nothing behind");
+    }
+
+    /// Only true without admin rights, so not on build machines (which run as
+    /// admin). Run it yourself: cargo test -- --ignored program_files
+    #[test]
+    #[ignore]
+    fn program_files_needs_admin() {
+        assert!(check(Path::new(r"C:\Program Files")).problem.is_some());
     }
 }
