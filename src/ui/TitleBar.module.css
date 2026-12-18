@@ -9,19 +9,7 @@
   backdrop-filter: blur(var(--glass-blur));
   border-bottom: 1px solid var(--border);
 }
-/* A live gradient underline. */
-.bar::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: var(--title-gradient);
-  background-size: 200% 100%;
-  opacity: 0.8;
-  animation: bar-flow 8s linear infinite;
-}
+/* The wordmark's colour flow. */
 @keyframes bar-flow {
   to { background-position: 200% 0; }
 }
