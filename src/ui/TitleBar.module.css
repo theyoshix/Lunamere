@@ -47,16 +47,6 @@
   filter: drop-shadow(var(--text-glow));
   animation: bar-flow 8s linear infinite;
 }
-.tag {
-  padding: 1px 7px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--text-muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
 
 .controls {
   display: flex;

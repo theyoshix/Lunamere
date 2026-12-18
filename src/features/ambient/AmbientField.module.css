@@ -1,0 +1,64 @@
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bg);
+  pointer-events: none;
+}
+
+/* One lit layer per palette; Motion fades them in and out. */
+.lit,
+.room {
+  position: absolute;
+  inset: 0;
+}
+
+/* Drifting colour in the lit app's palette. */
+.drift {
+  position: absolute;
+  inset: -30%;
+  opacity: var(--bg-field-opacity);
+  background:
+    radial-gradient(40% 35% at 20% 25%, var(--a), transparent 70%),
+    radial-gradient(35% 40% at 80% 30%, var(--b), transparent 70%),
+    radial-gradient(45% 40% at 50% 85%, var(--c), transparent 70%);
+  filter: blur(40px);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); }
+  50% { transform: translate3d(3%, 4%, 0) rotate(8deg) scale(1.08); }
+  100% { transform: translate3d(5%, -3%, 0) rotate(-6deg) scale(1.02); }
+}
+
+/* The whole room washed faintly in the app's colour. */
+.tint {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, transparent), transparent 45%),
+    radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--a) 20%, transparent), transparent 70%);
+}
+
+/* The card's light on the floor below it. Positioned by transform (Card's
+   bottom edge), so it never has to be redrawn to move. */
+.spill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72vmax;
+  height: 34vmax;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--a) 70%, transparent), color-mix(in srgb, var(--b) 22%, transparent) 55%, transparent);
+  mix-blend-mode: screen;
+}
+
+
+.motes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

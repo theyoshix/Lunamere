@@ -5,7 +5,11 @@ import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
 import { APPS, type AppEntry } from './apps'
 import { useDemoTiles } from './demoTiles'
+import { dimRoom, lightRoom } from '@/features/ambient/ambient'
+import { primaryAction } from '@/features/apps/actions'
+import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
+import { LaunchBurst, type Burst } from './LaunchBurst'
 import { useCardPointer } from './useCardPointer'
 import { fitBoard, type Packing, type Placement } from './layout'
 import styles from './TileGrid.module.css'
@@ -47,11 +51,7 @@ export function TileGrid({ packing }: { packing: Packing }) {
   }, [key])
 
   return (
-    <section className={styles.board}>
-      <header className={styles.heading}>
-        <h1 className={styles.title}>Your apps</h1>
-        <span className={styles.count}>{apps.length}</span>
-      </header>
+    <section className={styles.board} aria-label="Your apps">
       <div ref={areaRef} className={styles.area} data-scrolls={layout.scrolls || undefined}>
         <div
           className={styles.grid}
@@ -71,40 +71,94 @@ export function TileGrid({ packing }: { packing: Packing }) {
   )
 }
 
+/** What a screen reader hears for a card. */
+function describe(app: AppEntry, status: AppStatus): string {
+  switch (status.kind) {
+    case 'notInstalled':
+      return `${app.name}, not installed. Press to install.`
+    case 'installing':
+      return `${app.name}, ${status.phase}, ${Math.floor(status.progress * 100)} percent.`
+    case 'installed':
+      return `${app.name}, version ${status.version}. Press to launch.`
+    case 'launching':
+      return `${app.name}, launching.`
+    case 'running':
+      return `${app.name}, running.`
+  }
+}
+
 function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: number; place?: Placement; animateLayout: boolean }) {
   const openMenu = useContextMenu()
   const pointer = useCardPointer()
+  const status = useAppStatus(app.id)
+  const [active, setActive] = useState(false)
+  const [burst, setBurst] = useState<Burst | null>(null)
+  const ref = useRef<HTMLButtonElement>(null)
+
+  // Launching: the burst starts from the card's centre, and the room takes
+  // the app's colours while it plays.
+  const launching = status.kind === 'launching'
+  useEffect(() => {
+    const el = ref.current
+    if (!launching || !el) return
+    const r = el.getBoundingClientRect()
+    setBurst({ id: Date.now(), x: r.left + r.width / 2, y: r.top + r.height / 2, palette: app.palette })
+    lightRoom(app.palette, el)
+  }, [launching, app.palette])
 
   const gridPlace: CSSProperties = place
     ? { gridColumn: `${place.col + 1} / span ${place.w}`, gridRow: `${place.row + 1} / span ${place.h}` }
     : {}
 
+  const enter = (el: HTMLElement) => {
+    setActive(true)
+    lightRoom(app.palette, el)
+  }
+  const leave = () => {
+    setActive(false)
+    pointer.onPointerLeave()
+    dimRoom()
+  }
+
+  // Dev builds simulate install and launch; release builds wait for the real ones.
+  const dev = import.meta.env.DEV
+  const busy = status.kind === 'installing' || status.kind === 'launching'
+
   return (
     <motion.button
+      ref={ref}
       layout={animateLayout}
       className={styles.tile}
       style={{ ...gridPlace, ['--tile-accent' as string]: app.accent }}
-      aria-label={`${app.name}, not installed`}
+      data-launching={launching || undefined}
+      aria-label={describe(app, status)}
+      aria-busy={busy || undefined}
       initial={{ opacity: 0, y: 24, scale: 0.92 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      animate={{ opacity: 1, y: 0, scale: launching ? 1.05 : 1 }}
       transition={{
         default: { type: 'spring', stiffness: 260, damping: 22, delay: 0.08 + Math.min(index, 8) * 0.07 },
+        scale: { type: 'spring', stiffness: 260, damping: 18 },
         layout: { type: 'spring', stiffness: 300, damping: 30 },
       }}
       whileTap={{ scale: 0.97 }}
+      onClick={() => void primaryAction(app)}
       onPointerMove={pointer.onPointerMove}
-      onPointerLeave={pointer.onPointerLeave}
-      onBlur={pointer.onPointerLeave}
+      onPointerEnter={(e) => enter(e.currentTarget)}
+      onPointerLeave={leave}
+      onFocus={(e) => enter(e.currentTarget)}
+      onBlur={leave}
       onContextMenu={(e) =>
         openMenu(e, [
-          { label: 'Install', icon: <Download size={14} />, hint: 'soon', disabled: true },
-          { label: 'Launch', icon: <Play size={14} />, hint: 'soon', disabled: true },
+          status.kind === 'notInstalled' || status.kind === 'installing'
+            ? { label: 'Install', icon: <Download size={14} />, hint: dev ? undefined : 'soon', disabled: !dev || busy, onSelect: () => void primaryAction(app) }
+            : { label: 'Launch', icon: <Play size={14} />, hint: dev ? undefined : 'soon', disabled: !dev || status.kind !== 'installed', onSelect: () => void primaryAction(app) },
           'separator',
           { label: 'Open on GitHub', icon: <ExternalLink size={14} />, hint: 'soon', disabled: true },
         ])
       }
     >
-      <Card app={app} pointer={pointer} />
+      <Card app={app} pointer={pointer} status={status} active={active} />
+      {burst && <LaunchBurst key={burst.id} burst={burst} onDone={() => setBurst(null)} />}
     </motion.button>
   )
 }

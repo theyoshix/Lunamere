@@ -1,5 +1,6 @@
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useRef, useState } from 'react'
+import { AmbientField } from '@/features/ambient/AmbientField'
 import { FirstLaunch } from '@/features/firstLaunch/FirstLaunch'
 import { SettingsModal } from '@/features/settings/SettingsModal'
 import { TileGrid } from '@/features/tiles/TileGrid'
@@ -32,7 +33,7 @@ export function App({ settings }: { settings: Settings | null }) {
 
   return (
     <div className={styles.shell}>
-      <div className="field" />
+      <AmbientField />
       <TitleBar closeBehavior={closeBehavior} onOpenSettings={() => setSettingsOpen(true)} />
       {/* The title bar stays outside every boundary below: if anything else
           crashes, the window can still be moved, minimised and closed. */}

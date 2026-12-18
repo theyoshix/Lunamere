@@ -23,7 +23,6 @@ export function TitleBar({ closeBehavior, onOpenSettings }: { closeBehavior: Clo
       <div className={styles.brand}>
         <Logo size={20} />
         <span className={styles.wordmark}>TILED</span>
-        <span className={styles.tag}>launcher</span>
       </div>
 
       <div className={styles.controls}>

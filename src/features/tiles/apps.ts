@@ -33,6 +33,11 @@ export interface AppEntry {
   art: TileArt
   /** The app's own accent, for its glow, name shadow and badge. */
   accent: string
+  /**
+   * Three colours from its art. While the card is hovered or focused, the
+   * room behind the board takes them on (features/ambient).
+   */
+  palette: [string, string, string]
   /** Card number, like a trading card set: "No. 01". */
   number: number
 }
@@ -44,6 +49,8 @@ export const APPS: AppEntry[] = [
     tagline: 'A novel-writing companion',
     size: 'wide',
     accent: '#d23c58',
+    // Lunaris's garnet, moonlight silver, and the violet of her suit's seams.
+    palette: ['#d23c58', '#b8c7e0', '#7c4dff'],
     number: 1,
     art: {
       backdrop:
@@ -58,6 +65,8 @@ export const APPS: AppEntry[] = [
     tagline: 'The editor that does everything',
     size: 'wide',
     accent: '#22d3ee',
+    // Omega's cyan and magenta, and the gold of the Ω.
+    palette: ['#22d3ee', '#e879f9', '#f5b82e'],
     number: 2,
     art: {
       backdrop:

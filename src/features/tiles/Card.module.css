@@ -14,6 +14,14 @@
   container: card / size;
 }
 
+/* Holds every layer, so the card can turn over (Card.tsx animates it). */
+.flipper {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  transform-style: preserve-3d;
+}
+
 /* --- Back: art, foil, scanlines --- */
 .clip {
   position: absolute;
@@ -27,6 +35,11 @@
 .backdrop {
   position: absolute;
   inset: 0;
+}
+/* The back of the card: the same art, dimmed, so the details read over it. */
+.backdrop[data-back] {
+  filter: brightness(0.45) saturate(1.4) blur(3px);
+  transform: scale(1.06);
 }
 .scan {
   position: absolute;
@@ -79,6 +92,39 @@
   filter: brightness(0.9) saturate(1.4);
 }
 
+/*
+ * Idle glint: a band of light crosses the card every so often, as if it
+ * caught the light while sitting there. Cards take turns (--seed). Under
+ * reduced motion it runs once at near-zero length, ending off the card.
+ */
+.glint {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgb(255 255 255 / 0.07) 45%,
+    rgb(255 255 255 / 0.32) 50%,
+    color-mix(in srgb, var(--tile-accent) 30%, transparent) 53%,
+    transparent 60%
+  );
+  background-size: 300% 100%;
+  background-position: 100% 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: glint 11s ease-in-out infinite;
+  animation-delay: calc(var(--seed, 1) * 2.3s);
+}
+@keyframes glint {
+  0%,
+  78% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0% 0;
+  }
+}
+
 /* --- Middle: frame, rim, figure --- */
 .frame {
   position: absolute;
@@ -118,10 +164,23 @@
 }
 .figure {
   position: absolute;
+  /* Breathing: a slow rise and settle, out of step with the other cards. */
+  transform-origin: 50% 100%;
+  animation: breathe 5.6s ease-in-out infinite;
+  animation-delay: calc(var(--seed, 1) * -1.9s);
   filter:
     drop-shadow(0 8px 18px rgb(0 0 0 / 0.55))
     drop-shadow(0 0 22px color-mix(in srgb, var(--tile-accent) 35%, transparent));
   user-select: none;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-1.1%) scale(1.012);
+  }
 }
 /* Full-body art: cropped to the upper body; the ears break out above the card. */
 .figureClip[data-pose='full'] .figure {
@@ -305,6 +364,247 @@
     font-size: clamp(11px, 13cqmin, 18px);
   }
   .name::before {
+    display: none;
+  }
+}
+
+/* --- States --- */
+
+/*
+ * Installing: the app's colour rises from the bottom as the install
+ * progresses (--progress, 0..1), with a moving wave on its surface.
+ */
+.fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--progress) * 100%);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--tile-accent) 62%, transparent),
+    color-mix(in srgb, var(--tile-accent) 28%, transparent)
+  );
+  transition: height 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+/* The bright surface line. */
+.fill::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  height: 2px;
+  background: color-mix(in srgb, var(--tile-accent) 50%, white);
+  box-shadow: 0 0 14px 2px var(--tile-accent);
+}
+.wave {
+  position: absolute;
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  height: 14px;
+  fill: color-mix(in srgb, var(--tile-accent) 28%, transparent);
+  animation: wave 2.4s linear infinite;
+}
+.waveBack {
+  height: 18px;
+  opacity: 0.55;
+  animation-duration: 3.7s;
+  animation-direction: reverse;
+}
+@keyframes wave {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Installed: a flash of light sweeps the card... */
+.flash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.9) 48%,
+    color-mix(in srgb, var(--tile-accent) 80%, white) 52%,
+    transparent 70%
+  );
+  background-size: 300% 100%;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: flash 900ms cubic-bezier(0.3, 0.7, 0.3, 1) forwards;
+}
+@keyframes flash {
+  0% {
+    background-position: 100% 0;
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    background-position: 0% 0;
+    opacity: 0;
+  }
+}
+/* ...and a shockwave ring spreads out from it. */
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+  border: 2px solid color-mix(in srgb, var(--tile-accent) 60%, white);
+  box-shadow:
+    0 0 24px var(--tile-accent),
+    inset 0 0 24px var(--tile-accent);
+  pointer-events: none;
+  animation: ring 900ms cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+@keyframes ring {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+/* The status pill, per state. */
+.statusLabel {
+  font-variant-numeric: tabular-nums;
+}
+.status[data-state='installing'],
+.status[data-state='launching'] {
+  border-style: solid;
+  background: color-mix(in srgb, var(--tile-accent) 38%, rgb(0 0 0 / 0.55));
+}
+.status[data-state='installed'] {
+  border-style: solid;
+}
+/* Versions keep their own case: v2.0.0-alpha.2, not V2.0.0-ALPHA.2. */
+.status[data-state='installed'] .statusLabel {
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+.status[data-state='running'] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--ok) 70%, transparent);
+  background: color-mix(in srgb, var(--ok) 18%, rgb(0 0 0 / 0.55));
+}
+.spin {
+  animation: spin 900ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.liveDot {
+  width: 0.65em;
+  height: 0.65em;
+  margin: 0 0.25em;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
+  animation: live 1.6s ease-out infinite;
+}
+@keyframes live {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0.7em transparent;
+  }
+}
+
+/* Running: the rim burns bright and the card glows in its colour. */
+.card[data-state='running'] .edge {
+  opacity: 1;
+}
+.card[data-state='running'] .clip {
+  animation: running-glow 2.8s ease-in-out infinite;
+}
+@keyframes running-glow {
+  0%,
+  100% {
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 0 18px color-mix(in srgb, var(--tile-accent) 35%, transparent);
+  }
+  50% {
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.45), 0 0 42px color-mix(in srgb, var(--tile-accent) 65%, transparent);
+  }
+}
+
+/* --- The back face --- */
+.backFace::before {
+  background: radial-gradient(120% 100% at 0% 100%, rgb(4 2 10 / 0.7), transparent 70%);
+}
+/* The card's number, huge and outlined, behind the details. */
+.watermark {
+  position: absolute;
+  right: 4%;
+  bottom: -14%;
+  font-family: var(--font-display);
+  font-size: 78cqh;
+  font-weight: 700;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--tile-accent) 55%, transparent);
+  opacity: 0.6;
+}
+.backBody {
+  position: absolute;
+  inset: clamp(12px, 8cqmin, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 3cqmin, 16px);
+}
+.backName {
+  font-family: var(--font-display);
+  font-size: clamp(14px, 10cqmin, 48px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  text-shadow: 0.05em 0.05em 0 color-mix(in srgb, var(--tile-accent) 85%, black);
+}
+.details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35em 1.2em;
+  margin: 0;
+  font-size: clamp(10px, 4.6cqmin, 18px);
+}
+.details dt {
+  color: var(--text-muted);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.8em;
+  align-self: center;
+}
+.details dd {
+  margin: 0;
+  color: var(--text);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+}
+.backHint {
+  margin-top: auto;
+  align-self: flex-start;
+  padding: 0.4em 0.9em;
+  border-radius: 999px;
+  background: var(--tile-accent);
+  color: #0b0614;
+  font-size: clamp(9px, 4.2cqmin, 14px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tile-accent) 60%, transparent);
+}
+@container (max-height: 140px) {
+  .details,
+  .backHint {
     display: none;
   }
 }

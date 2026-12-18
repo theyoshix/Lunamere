@@ -2,7 +2,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding: 28px 40px 36px;
+  /* Extra room on top: figures break out above their cards' top edges. */
+  padding: clamp(44px, 9vh, 96px) 40px 36px;
 }
 
 /* The space the tiles are fitted into (layout.ts measures it). */
@@ -18,40 +19,6 @@
   overflow-x: hidden;
 }
 
-.heading {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin-bottom: 22px;
-  flex: none;
-}
-.title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 44px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  background: var(--title-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(var(--text-glow));
-}
-.count {
-  display: grid;
-  place-items: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-contrast);
-  font-family: var(--font-display);
-  font-weight: 700;
-  box-shadow: var(--glow);
-  transform: translateY(-6px);
-}
 
 .grid {
   display: grid;
@@ -76,4 +43,8 @@
 }
 .tile:focus-visible {
   outline-offset: 4px;
+}
+.tile[data-launching] {
+  z-index: 3;
+  filter: drop-shadow(0 24px 48px color-mix(in srgb, var(--tile-accent) 60%, transparent));
 }

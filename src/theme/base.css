@@ -21,7 +21,7 @@ html {
   background: var(--bg);
 }
 
-/* Transparent, so the animated .field (z-index -1) shows: a body background
+/* Transparent, so the ambient field (z-index -1) shows: a body background
    would paint over it now that html has one (index.html sets it early). */
 body {
   background: transparent;
@@ -89,42 +89,7 @@ button {
   background: transparent;
 }
 
-/* The animated field behind everything. */
-.field {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  background: var(--bg);
-}
-.field::before {
-  content: '';
-  position: absolute;
-  inset: -30%;
-  opacity: var(--bg-field-opacity);
-  background:
-    radial-gradient(40% 35% at 20% 25%, var(--bg-field-a), transparent 70%),
-    radial-gradient(35% 40% at 80% 30%, var(--bg-field-b), transparent 70%),
-    radial-gradient(45% 40% at 50% 85%, var(--bg-field-c), transparent 70%);
-  filter: blur(40px);
-  animation: field-drift 26s ease-in-out infinite alternate;
-}
-.field::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--bg-grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse at 50% 40%, black 30%, transparent 85%);
-}
-
-@keyframes field-drift {
-  0% { transform: translate3d(-4%, -2%, 0) rotate(0deg) scale(1); }
-  50% { transform: translate3d(3%, 4%, 0) rotate(8deg) scale(1.08); }
-  100% { transform: translate3d(5%, -3%, 0) rotate(-6deg) scale(1.02); }
-}
+/* The animated field behind everything is features/ambient/AmbientField. */
 
 /* Nothing animates while the window is hidden, minimised or in the tray. */
 html[data-hidden] *,
