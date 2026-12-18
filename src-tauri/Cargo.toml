@@ -1,12 +1,12 @@
 [package]
-name = "tiled-installer"
+name = "lunamere"
 version = "0.1.0"
 description = "A launcher and installer for my apps"
 edition = "2024"
 rust-version = "1.92"
 
 [lib]
-name = "tiled_lib"
+name = "lunamere_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -47,7 +47,7 @@ pub fn check(library: &Path) -> FolderCheck {
         return FolderCheck { free_bytes: None, problem: Some("That drive isn't available.".into()) };
     };
     let free_bytes = free_space(existing);
-    let probe = existing.join(format!(".tiled-write-check-{}", std::process::id()));
+    let probe = existing.join(format!(".lunamere-write-check-{}", std::process::id()));
     let problem = match std::fs::write(&probe, b"") {
         Ok(()) => {
             let _ = std::fs::remove_file(&probe);

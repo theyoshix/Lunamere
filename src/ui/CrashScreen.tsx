@@ -27,7 +27,7 @@ export function CrashScreen(crash: Crash) {
   return (
     <div className={styles.screen}>
       <header className={styles.bar} data-tauri-drag-region>
-        <span className={styles.label}>TILED · crashed</span>
+        <span className={styles.label}>LUNAMERE · crashed</span>
         <button className={styles.button} aria-label="Minimise" onClick={minimise}>
           <Minus size={16} />
         </button>

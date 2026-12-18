@@ -38,19 +38,19 @@ export function TrayMenu() {
       >
         <div className={styles.header}>
           <Logo size={16} />
-          <span>TILED</span>
+          <span>LUNAMERE</span>
         </div>
         <MenuPanel
           key={opened}
           items={[
-            { label: 'Open Tiled', icon: <LayoutGrid size={14} />, onSelect: () => void showMain() },
+            { label: 'Open Lunamere', icon: <LayoutGrid size={14} />, onSelect: () => void showMain() },
             {
               label: 'Settings',
               icon: <Settings2 size={14} />,
               onSelect: () => void emitTo('main', 'open-settings').then(showMain),
             },
             'separator',
-            { label: 'Quit Tiled', icon: <Power size={14} />, danger: true, onSelect: () => void quitApp() },
+            { label: 'Quit Lunamere', icon: <Power size={14} />, danger: true, onSelect: () => void quitApp() },
           ]}
         />
       </motion.div>

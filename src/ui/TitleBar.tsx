@@ -22,7 +22,7 @@ export function TitleBar({ closeBehavior, onOpenSettings }: { closeBehavior: Clo
     <header className={styles.bar} data-tauri-drag-region data-maximized={maximized || undefined}>
       <div className={styles.brand}>
         <Logo size={20} />
-        <span className={styles.wordmark}>TILED</span>
+        <span className={styles.wordmark}>LUNAMERE</span>
       </div>
 
       <div className={styles.controls}>

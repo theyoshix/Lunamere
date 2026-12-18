@@ -35,7 +35,7 @@ impl Manifest {
 
 pub fn client() -> Result<reqwest::Client, Failure> {
     reqwest::Client::builder()
-        .user_agent(concat!("Tiled/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Lunamere/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(20))
         .build()
         .map_err(|e| format!("Couldn't start a download: {e}").into())
@@ -241,7 +241,7 @@ mod tests {
     #[ignore]
     fn real_releases_verify() {
         tauri::async_runtime::block_on(async {
-            let client = reqwest::Client::builder().user_agent("Tiled-test").build().unwrap();
+            let client = reqwest::Client::builder().user_agent("Lunamere-test").build().unwrap();
             for entry in super::super::catalog::CATALOG {
                 let manifest = fetch_manifest(&client, entry).await.ok().unwrap();
                 let platform = manifest.installer().ok().unwrap();

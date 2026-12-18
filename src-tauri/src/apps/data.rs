@@ -234,7 +234,7 @@ mod tests {
 
     #[test]
     fn clears_caches_but_not_storage() {
-        let root = std::env::temp_dir().join(format!("tiled-data-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("lunamere-data-test-{}", std::process::id()));
         let file = |rel: &str, len: usize| {
             let p = root.join(rel);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();

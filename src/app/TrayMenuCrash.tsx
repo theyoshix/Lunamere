@@ -8,10 +8,10 @@ export function TrayMenuCrash() {
     <div className={styles.crash} role="menu">
       <p>The menu crashed.</p>
       <button role="menuitem" onClick={() => void showMain()}>
-        Open Tiled
+        Open Lunamere
       </button>
       <button role="menuitem" onClick={() => void quitApp()}>
-        Quit Tiled
+        Quit Lunamere
       </button>
     </div>
   )

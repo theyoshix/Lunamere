@@ -373,7 +373,7 @@ mod tests {
     #[test]
     #[ignore]
     fn finds_the_dev_hubs_window() {
-        let exe = std::env::current_dir().unwrap().join(r"target\debug\tiled-installer.exe");
+        let exe = std::env::current_dir().unwrap().join(r"target\debug\lunamere.exe");
         let pids = process::pids_of(&process::snapshot(), &exe);
         assert!(!pids.is_empty(), "the dev hub isn't running");
         let hwnd = window::main_window(&pids).expect("no main window found");

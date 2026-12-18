@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Tiled",
+  "productName": "Lunamere",
   "version": "../package.json",
-  "identifier": "app.tiled.hub",
+  "identifier": "app.lunamere.desktop",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5174",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Tiled",
+        "title": "Lunamere",
         "width": 1280,
         "height": 820,
         "minWidth": 760,
@@ -25,7 +25,7 @@
       },
       {
         "label": "tray-menu",
-        "title": "Tiled menu",
+        "title": "Lunamere menu",
         "url": "index.html?view=tray-menu",
         "width": 240,
         "height": 176,
