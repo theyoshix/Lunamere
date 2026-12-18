@@ -1,7 +1,7 @@
 // The room behind the board. At rest it is true black with a few motes
 // drifting through. While a card is hovered or focused, the room comes alive
 // in that app's palette: drifting colour, a wash, and a pool of light under
-// the card. An app with an effect of its own (Omega's hex shield) draws that
+// the card. An app with an effect of its own (effects.ts) draws that
 // instead of the drifting colour and the wash, keeping only the pool of light.
 //
 // Each palette is its own layer, and switching cross-fades their opacity.
@@ -12,8 +12,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import type { CSSProperties } from 'react'
 import { useAmbient, type Ambient } from './ambient'
 import styles from './AmbientField.module.css'
-import { HexShieldRoom } from './HexShield'
 import { Motes } from './Motes'
+import { EffectRoom } from './RoomEffect'
 
 /** All drift layers share one clock, so a layer fading in is in step with the rest. */
 const T0 = performance.now()
@@ -39,7 +39,7 @@ export function AmbientField() {
           </motion.div>
         )}
       </AnimatePresence>
-      <HexShieldRoom />
+      <EffectRoom />
       <Motes />
     </div>
   )

@@ -8,7 +8,8 @@
 // the room's own clock, so after alt-tabbing they carry on where they were.
 //
 // While Omega's hex shield is up they turn into small spinning hexes, sparks
-// coming off the shield.
+// coming off the shield. While Inkwell's ink is in the room they slow, turn,
+// and sink as drops of ink.
 import { useEffect, useRef } from 'react'
 import { useAmbient, type Ambient } from './ambient'
 import styles from './AmbientField.module.css'
@@ -21,6 +22,8 @@ const MAX_MOTES = 140
 const COLOUR_EASE_S = 0.35
 /** Seconds to change shape between dots and hex sparks. */
 const SHAPE_EASE_S = 0.25
+/** Seconds to turn from rising to sinking, and back. */
+const TURN_EASE_S = 0.6
 
 type RGB = [number, number, number]
 
@@ -74,14 +77,17 @@ export function Motes() {
     const hexWanted = () => (ambientRef.current?.effect === 'hexShield' ? 1 : 0)
     /** 0: round motes. 1: hex sparks. */
     let hexness = hexWanted()
+    const inkWanted = () => (ambientRef.current?.effect === 'ink' ? 1 : 0)
+    /** 0: round motes, rising. 1: ink drops, sinking. */
+    let inkness = inkWanted()
     const clock = createClock()
 
     let width = 0
     let height = 0
     let motes: Mote[] = []
-    const spawn = (anywhere: boolean): Mote => ({
+    const spawn = (where: 'anywhere' | 'below' | 'above'): Mote => ({
       x: Math.random() * width,
-      y: anywhere ? Math.random() * height : height + 10,
+      y: where === 'anywhere' ? Math.random() * height : where === 'below' ? height + 10 : -10,
       r: 0.6 + Math.random() ** 2 * 1.9,
       speed: 6 + Math.random() * 16,
       swayAmp: 6 + Math.random() * 18,
@@ -98,7 +104,7 @@ export function Motes() {
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       const count = Math.min(MAX_MOTES, Math.round(((width * height) / 1e6) * DENSITY))
-      while (motes.length < count) motes.push(spawn(true))
+      while (motes.length < count) motes.push(spawn('anywhere'))
       motes.length = count
     }
 
@@ -129,9 +135,11 @@ export function Motes() {
         ctx.fill()
         const core = `rgb(${Math.min(255, r + 90) | 0} ${Math.min(255, g + 90) | 0} ${Math.min(255, b + 90) | 0} / `
         if (hexness < 1) {
+          // Round, or a drop of ink stretched by its fall, its tail up.
+          const stretch = 1 + inkness * 1.4
           ctx.fillStyle = `${core}${Math.min(1, alpha) * (1 - hexness)})`
           ctx.beginPath()
-          ctx.arc(sx, m.y, m.r, 0, Math.PI * 2)
+          ctx.ellipse(sx, m.y - (stretch - 1) * m.r * 0.6, m.r * (1 + inkness * 0.15), m.r * stretch, 0, 0, Math.PI * 2)
           ctx.fill()
         }
         if (hexness > 0) {
@@ -153,9 +161,14 @@ export function Motes() {
       colours = colours.map((c, i) => c.map((v, j) => v + (want[i][j] - v) * k)) as typeof colours
       hexness += (hexWanted() - hexness) * (1 - Math.exp(-dt / SHAPE_EASE_S))
       if (Math.abs(hexWanted() - hexness) < 0.01) hexness = hexWanted()
+      inkness += (inkWanted() - inkness) * (1 - Math.exp(-dt / TURN_EASE_S))
+      if (Math.abs(inkWanted() - inkness) < 0.005) inkness = inkWanted()
+      // Rising at 0, sinking a little faster at 1, as if weighed down.
+      const lift = 1 - inkness * 2.3
       for (const m of motes) {
-        m.y -= m.speed * dt
-        if (m.y < -10) Object.assign(m, spawn(false))
+        m.y -= m.speed * lift * dt
+        if (m.y < -10) Object.assign(m, spawn('below'))
+        else if (m.y > height + 10) Object.assign(m, spawn('above'))
       }
       draw(clock.now)
       frame = requestAnimationFrame(tick)
@@ -169,6 +182,7 @@ export function Motes() {
       if (reducedMotion()) {
         colours = target()
         hexness = hexWanted()
+        inkness = inkWanted()
         draw(clock.now)
       } else if (!document.hidden) {
         frame = requestAnimationFrame(tick)
@@ -178,6 +192,7 @@ export function Motes() {
       if (!frame) {
         colours = target()
         hexness = hexWanted()
+        inkness = inkWanted()
         draw(clock.now)
       }
     }

@@ -1,13 +1,13 @@
 // Launching an app: a burst of its colour expands from its card until it
 // fills the window, then clears, as if the hub opens into the app. An app
 // with its own effect launches through that instead (Omega's hex shield
-// tessellating over the window). Under reduced motion it's a brief tint of
-// the whole window instead.
+// tessellating over the window, Inkwell's ink flooding it). Under reduced
+// motion it's a brief tint of the whole window instead.
 import { motion, useReducedMotionConfig } from 'motion/react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Ambient, RoomEffect } from '@/features/ambient/ambient'
-import { HexLaunch } from '@/features/ambient/HexShield'
+import { EffectLaunch } from '@/features/ambient/RoomEffect'
 import styles from './LaunchBurst.module.css'
 
 export interface Burst {
@@ -21,8 +21,16 @@ export function LaunchBurst({ burst, onDone }: { burst: Burst; onDone: () => voi
   const reduced = useReducedMotionConfig() ?? false
   const [noEffect, setNoEffect] = useState(false)
 
-  if (burst.effect === 'hexShield' && !reduced && !noEffect) {
-    return <HexLaunch card={burst.card} palette={burst.palette} onDone={onDone} onFail={() => setNoEffect(true)} />
+  if (burst.effect && !reduced && !noEffect) {
+    return (
+      <EffectLaunch
+        effect={burst.effect}
+        card={burst.card}
+        palette={burst.palette}
+        onDone={onDone}
+        onFail={() => setNoEffect(true)}
+      />
+    )
   }
 
   const [a, b, c] = burst.palette

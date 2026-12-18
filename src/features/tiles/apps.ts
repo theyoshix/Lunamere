@@ -55,6 +55,7 @@ export const APPS: AppEntry[] = [
     accent: '#d23c58',
     // Lunaris's garnet, moonlight silver, and the violet of her suit's seams.
     palette: ['#d23c58', '#b8c7e0', '#7c4dff'],
+    effect: 'ink',
     number: 1,
     art: {
       backdrop:
