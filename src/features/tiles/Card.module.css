@@ -555,6 +555,10 @@
 }
 
 /* --- The back face --- */
+.backFace {
+  /* The watermark runs off the card's edge, cut there like print. */
+  overflow: hidden;
+}
 .backFace::before {
   background: radial-gradient(120% 100% at 0% 100%, rgb(4 2 10 / 0.7), transparent 70%);
 }

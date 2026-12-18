@@ -1,12 +1,12 @@
-import { motion } from 'motion/react'
-import { AppWindow, Download, ExternalLink, Play, Trash2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { AppWindow, CircleX, Download, ExternalLink, Play, Trash2, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
 import { APPS, type AppEntry } from './apps'
 import { useDemoTiles } from './demoTiles'
 import { dimRoom, lightRoom } from '@/features/ambient/ambient'
-import { primaryAction, requestUninstall } from '@/features/apps/actions'
+import { cancelInstallOf, openReleases, primaryAction, requestUninstall } from '@/features/apps/actions'
 import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
 import { LaunchBurst, type Burst } from './LaunchBurst'
@@ -123,15 +123,21 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
   }
 
   const busy = status.kind === 'installing' || status.kind === 'launching' || status.kind === 'uninstalling'
+  // Until the installer itself runs, nothing has touched the system yet.
+  const cancellable = status.kind === 'installing' && status.phase !== 'installing'
   const installed = status.kind === 'installed' || status.kind === 'running' || status.kind === 'launching'
 
   return (
-    <motion.button
-      ref={ref}
+    <motion.div
       layout={animateLayout}
-      className={styles.tile}
+      transition={{ layout: { type: 'spring', stiffness: 300, damping: 30 } }}
+      className={styles.cell}
       style={{ ...gridPlace, ['--tile-accent' as string]: app.accent }}
       data-launching={launching || undefined}
+    >
+    <motion.button
+      ref={ref}
+      className={styles.tile}
       aria-label={describe(app, status)}
       aria-busy={busy || undefined}
       initial={{ opacity: 0, y: 24, scale: 0.92 }}
@@ -139,7 +145,6 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
       transition={{
         default: { type: 'spring', stiffness: 260, damping: 22, delay: 0.08 + Math.min(index, 8) * 0.07 },
         scale: { type: 'spring', stiffness: 260, damping: 18 },
-        layout: { type: 'spring', stiffness: 300, damping: 30 },
       }}
       whileTap={{ scale: 0.97 }}
       onClick={() => void primaryAction(app)}
@@ -150,13 +155,21 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
       onBlur={leave}
       onContextMenu={(e) =>
         openMenu(e, [
-          status.kind === 'notInstalled' || status.kind === 'installing'
-            ? { label: 'Install', icon: <Download size={14} />, disabled: busy, onSelect: () => void primaryAction(app) }
+          status.kind === 'installing'
+            ? {
+                label: 'Cancel install',
+                icon: <CircleX size={14} />,
+                hint: cancellable ? undefined : 'too late to stop',
+                disabled: !cancellable,
+                onSelect: () => void cancelInstallOf(app),
+              }
+            : status.kind === 'notInstalled'
+            ? { label: 'Install…', icon: <Download size={14} />, onSelect: () => void primaryAction(app) }
             : status.kind === 'running'
               ? { label: 'Switch to', icon: <AppWindow size={14} />, onSelect: () => void primaryAction(app) }
               : { label: 'Launch', icon: <Play size={14} />, disabled: status.kind !== 'installed', onSelect: () => void primaryAction(app) },
           'separator',
-          { label: 'Open on GitHub', icon: <ExternalLink size={14} />, hint: 'soon', disabled: true },
+          { label: 'Open on GitHub', icon: <ExternalLink size={14} />, onSelect: () => void openReleases(app) },
           ...(installed
             ? [
                 'separator' as const,
@@ -178,5 +191,24 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
       <Card app={app} pointer={pointer} status={status} active={active} breakOut={!place || place.row === 0} />
       {burst && <LaunchBurst key={burst.id} burst={burst} onDone={() => setBurst(null)} />}
     </motion.button>
+    {/* Beside the card, not inside it: a button can't hold another button. */}
+    <AnimatePresence>
+      {cancellable && (
+        <motion.button
+          className={styles.cancel}
+          aria-label={`Cancel installing ${app.name}`}
+          data-tip="Cancel install"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.6 }}
+          transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+          onClick={() => void cancelInstallOf(app)}
+        >
+          <X size={14} strokeWidth={2.6} />
+          Cancel
+        </motion.button>
+      )}
+    </AnimatePresence>
+    </motion.div>
   )
 }

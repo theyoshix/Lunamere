@@ -2,6 +2,7 @@ import { listen } from '@tauri-apps/api/event'
 import { useEffect, useRef, useState } from 'react'
 import { AmbientField } from '@/features/ambient/AmbientField'
 import { useAppStatusSync } from '@/features/apps/sync'
+import { InstallDialog } from '@/features/apps/InstallDialog'
 import { UninstallConfirm } from '@/features/apps/UninstallConfirm'
 import { FirstLaunch } from '@/features/firstLaunch/FirstLaunch'
 import { SettingsModal } from '@/features/settings/SettingsModal'
@@ -81,6 +82,7 @@ export function App({ settings }: { settings: Settings | null }) {
           packing={settings?.packing ?? 'ordered'}
           onPacking={(v) => void setPacking(v)}
         />
+        <InstallDialog />
         <UninstallConfirm />
       </ErrorBoundary>
     </div>

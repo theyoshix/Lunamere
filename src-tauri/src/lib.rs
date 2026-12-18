@@ -46,6 +46,12 @@ fn set_packing(app: AppHandle, state: State<SettingsState>, packing: Packing) ->
     update(&app, &state, |s| s.packing = packing)
 }
 
+/// Saves the library apps install into; `None` is the default.
+pub(crate) fn remember_install_dir(app: &AppHandle, dir: Option<String>) {
+    let state = app.state::<SettingsState>();
+    let _ = update(app, &state, |s| s.install_dir = dir);
+}
+
 /// The custom X button: the same path as Alt+F4.
 #[tauri::command]
 fn close_main(app: AppHandle) {
@@ -81,6 +87,10 @@ pub fn run() {
     tauri::Builder::default()
         // First, so a second launch focuses this hub before anything else starts.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| tray::show_main(app)))
+        // Used from Rust only (apps::open_releases); the page has no opener permissions.
+        .plugin(tauri_plugin_opener::init())
+        // Rust only too (apps::pick_library).
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_denylist(&["tray-menu"])
@@ -134,7 +144,11 @@ pub fn run() {
             apps::launch_app,
             apps::install_app,
             apps::uninstall_app,
-            apps::focus_app
+            apps::focus_app,
+            apps::cancel_install,
+            apps::open_releases,
+            apps::install_plan,
+            apps::pick_library
         ])
         .run(tauri::generate_context!())
         .expect("error while running the hub");

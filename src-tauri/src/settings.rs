@@ -44,6 +44,9 @@ pub struct Settings {
     pub close_behavior: Option<CloseBehavior>,
     pub motion: Motion,
     pub packing: Packing,
+    /// The library folder apps install into; `None` is the default
+    /// (%LOCALAPPDATA%). See apps/location.rs.
+    pub install_dir: Option<String>,
 }
 
 pub struct SettingsState(pub Mutex<Settings>);

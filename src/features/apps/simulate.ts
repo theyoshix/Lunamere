@@ -44,6 +44,7 @@ export function simulateInstall(app: AppEntry) {
     }
     setStatus(app.id, { kind: 'installing', phase: 'verifying', progress: 0.84 })
     later(VERIFY_MS, () => {
+      if (getStatus(app.id).kind !== 'installing') return
       setStatus(app.id, { kind: 'installing', phase: 'installing', progress: 0.9 })
       later(INSTALL_MS / 2, () => setStatus(app.id, { kind: 'installing', phase: 'installing', progress: 0.97 }))
       later(INSTALL_MS, () => setStatus(app.id, { kind: 'installed', version, lastOpened: null }))
@@ -51,6 +52,12 @@ export function simulateInstall(app: AppEntry) {
   }
   setStatus(app.id, { kind: 'installing', phase: 'downloading', progress: 0 })
   later(120, tick)
+}
+
+/** Like the real one: only while downloading or checking. */
+export function simulateCancel(app: AppEntry) {
+  const status = getStatus(app.id)
+  if (status.kind === 'installing' && status.phase !== 'installing') setStatus(app.id, { kind: 'notInstalled' })
 }
 
 export function simulateLaunch(app: AppEntry) {

@@ -1,0 +1,151 @@
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 4px 0 22px;
+}
+.fact {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--tile-accent) 35%, var(--border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--tile-accent) 16%, transparent), transparent 70%),
+    var(--surface-2);
+}
+.factLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.factValue {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  min-height: 1.3em;
+}
+
+.folder {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  transition: border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.folder[data-problem] {
+  border-color: color-mix(in srgb, var(--danger) 70%, transparent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 22%, transparent);
+}
+.folderIcon {
+  flex: none;
+  color: var(--tile-accent);
+}
+.path {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl; /* when it's too long, cut the start, keep the app's folder */
+  text-align: left;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+}
+.pathLibrary {
+  color: var(--text-muted);
+}
+.pathApp {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.under {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 8px 2px 0;
+}
+.space,
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.space {
+  align-items: center;
+  color: var(--text-muted);
+}
+.problem {
+  color: color-mix(in srgb, var(--danger) 55%, var(--text));
+}
+.problem svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--danger);
+}
+.note {
+  margin: 2px 2px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tile-accent);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover {
+  filter: brightness(1.25);
+}
+
+.actions {
+  margin-top: 22px;
+}
+.go {
+  border-color: color-mix(in srgb, var(--tile-accent) 75%, transparent);
+  background: color-mix(in srgb, var(--tile-accent) 28%, transparent);
+}
+.go:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tile-accent) 42%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--tile-accent) 45%, transparent);
+}
+.go:disabled,
+.folder button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.skeleton {
+  display: inline-block;
+  width: 7em;
+  height: 0.9em;
+  border-radius: 6px;
+  vertical-align: middle;
+  background: linear-gradient(90deg, var(--surface-3), color-mix(in srgb, var(--tile-accent) 25%, var(--surface-3)), var(--surface-3));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}

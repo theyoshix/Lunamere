@@ -5,11 +5,12 @@
 mod catalog;
 mod detect;
 mod install;
+pub mod location;
 mod process;
 mod window;
 
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -57,6 +58,8 @@ pub struct AppsState {
     sent: Mutex<HashMap<&'static str, AppStatus>>,
     /// When each app was last seen starting (ms since 1970), saved to disk.
     last_opened: Mutex<HashMap<String, u64>>,
+    /// Installs you've asked to stop.
+    cancel: Mutex<HashSet<&'static str>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -208,12 +211,79 @@ pub fn launch_app(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
+/// What the install dialog shows: the latest version, its download size,
+/// and where it would go. `library` is a folder you're trying out; without
+/// one, the saved library is used, or with `use_default`, Windows' default.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallPlan {
+    version: String,
+    download_bytes: Option<u64>,
+    library: String,
+    target: String,
+    is_default: bool,
+    free_bytes: Option<u64>,
+    problem: Option<String>,
+}
+
 #[tauri::command]
-pub async fn install_app(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn install_plan(app: AppHandle, id: String, library: Option<String>, use_default: bool) -> Result<InstallPlan, String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    let library = match (library, use_default) {
+        (Some(folder), _) => Some(PathBuf::from(folder)),
+        (None, true) => location::default_library(&app),
+        (None, false) => location::library(&app),
+    }
+    .ok_or("Windows has no app data folder for you.")?;
+    let fail = |f: install::Failure| match f {
+        install::Failure::Failed(e) => format!("Couldn't get {}'s details. {e}", entry.product_name),
+        install::Failure::Cancelled => String::new(),
+    };
+    let client = install::client().map_err(fail)?;
+    let manifest = install::fetch_manifest(&client, entry).await.map_err(fail)?;
+    let download_bytes = install::download_size(&client, &manifest.installer().map_err(fail)?.url).await;
+    let check = location::check(&library);
+    Ok(InstallPlan {
+        version: manifest.version.trim_start_matches('v').to_string(),
+        download_bytes,
+        target: location::target(&library, entry.product_name).display().to_string(),
+        is_default: location::default_library(&app).as_deref() == Some(library.as_path()),
+        library: library.display().to_string(),
+        free_bytes: check.free_bytes,
+        problem: check.problem,
+    })
+}
+
+/// Windows' own folder picker (an exception to "no default chrome", as UAC is).
+#[tauri::command]
+pub async fn pick_library(app: AppHandle, start: Option<String>) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let mut dialog = app.dialog().file().set_title("Choose where apps are installed");
+    if let Some(start) = start.map(PathBuf::from).filter(|p| p.is_dir()) {
+        dialog = dialog.set_directory(start);
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        dialog = dialog.set_parent(&window);
+    }
+    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_folder()).await.ok()??;
+    picked.into_path().ok().map(|p| p.display().to_string())
+}
+
+/// Installs into `library\App name`. The library becomes the default for
+/// the next install, as game launchers remember theirs.
+#[tauri::command]
+pub async fn install_app(app: AppHandle, id: String, library: String, shortcuts: bool) -> Result<(), String> {
     let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
     if detect::installed(entry.product_name).is_some() {
         return Ok(());
     }
+    let library = PathBuf::from(library);
+    if let Some(problem) = location::check(&library).problem {
+        return Err(format!("{} wasn't installed. {problem}", entry.product_name));
+    }
+    let remembered = (location::default_library(&app).as_deref() != Some(library.as_path())).then(|| library.display().to_string());
+    crate::remember_install_dir(&app, remembered);
+    let options = install::Options { target: location::target(&library, entry.product_name), shortcuts };
     {
         let state = app.state::<AppsState>();
         let mut busy = state.busy.lock().unwrap();
@@ -224,13 +294,52 @@ pub async fn install_app(app: AppHandle, id: String) -> Result<(), String> {
     }
     refresh(&app);
 
+    app.state::<AppsState>().cancel.lock().unwrap().remove(entry.id);
+
     let progress = {
         let app = app.clone();
         move |phase: Phase, progress: f32| set_busy(&app, entry.id, Some(Busy::Installing { phase, progress }))
     };
-    let result = install::install(&app, entry, progress).await;
+    let cancelled = {
+        let app = app.clone();
+        move || app.state::<AppsState>().cancel.lock().unwrap().contains(entry.id)
+    };
+    let result = install::install(&app, entry, options, progress, cancelled).await;
+    app.state::<AppsState>().cancel.lock().unwrap().remove(entry.id);
     set_busy(&app, entry.id, None);
-    result.map_err(|e| format!("{} wasn't installed. {e}", entry.product_name))
+    match result {
+        Ok(()) | Err(install::Failure::Cancelled) => Ok(()),
+        Err(install::Failure::Failed(e)) => Err(format!("{} wasn't installed. {e}", entry.product_name)),
+    }
+}
+
+/// Opens the app's releases page in the default browser. The URL comes from
+/// the catalog, never from the page, so the page can't open arbitrary links.
+#[tauri::command]
+pub fn open_releases(app: AppHandle, id: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    app.opener()
+        .open_url(entry.releases_page, None::<&str>)
+        .map_err(|e| format!("Couldn't open your browser: {e}"))
+}
+
+/// Stops an install that's still downloading or being checked. Nothing has
+/// been installed at that point, so stopping leaves nothing behind.
+#[tauri::command]
+pub fn cancel_install(app: AppHandle, id: String) -> Result<(), String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    let state = app.state::<AppsState>();
+    match state.busy.lock().unwrap().get(entry.id) {
+        Some(Busy::Installing { phase: Phase::Installing, .. }) => {
+            Err(format!("{} is already being installed, and stopping now would leave it half-installed.", entry.product_name))
+        }
+        Some(Busy::Installing { .. }) => {
+            state.cancel.lock().unwrap().insert(entry.id);
+            Ok(())
+        }
+        _ => Ok(()),
+    }
 }
 
 #[cfg(test)]
