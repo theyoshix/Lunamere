@@ -11,6 +11,7 @@ export type AppStatus =
   | { kind: 'installed'; version: string; lastOpened: number | null }
   | { kind: 'launching'; version: string }
   | { kind: 'running'; version: string }
+  | { kind: 'uninstalling'; version: string }
 
 const NOT_INSTALLED: AppStatus = { kind: 'notInstalled' }
 const statuses = new Map<string, AppStatus>()

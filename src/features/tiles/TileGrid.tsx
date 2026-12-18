@@ -1,12 +1,12 @@
 import { motion } from 'motion/react'
-import { Download, ExternalLink, Play } from 'lucide-react'
+import { Download, ExternalLink, Play, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useDevCrash } from '@/lib/devCrash'
 import { useContextMenu } from '@/ui/Menu'
 import { APPS, type AppEntry } from './apps'
 import { useDemoTiles } from './demoTiles'
 import { dimRoom, lightRoom } from '@/features/ambient/ambient'
-import { primaryAction } from '@/features/apps/actions'
+import { primaryAction, requestUninstall } from '@/features/apps/actions'
 import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
 import { LaunchBurst, type Burst } from './LaunchBurst'
@@ -84,6 +84,8 @@ function describe(app: AppEntry, status: AppStatus): string {
       return `${app.name}, launching.`
     case 'running':
       return `${app.name}, running.`
+    case 'uninstalling':
+      return `${app.name}, uninstalling.`
   }
 }
 
@@ -120,9 +122,8 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
     dimRoom()
   }
 
-  // Dev builds simulate install and launch; release builds wait for the real ones.
-  const dev = import.meta.env.DEV
-  const busy = status.kind === 'installing' || status.kind === 'launching'
+  const busy = status.kind === 'installing' || status.kind === 'launching' || status.kind === 'uninstalling'
+  const installed = status.kind === 'installed' || status.kind === 'running' || status.kind === 'launching'
 
   return (
     <motion.button
@@ -150,14 +151,29 @@ function Tile({ app, index, place, animateLayout }: { app: AppEntry; index: numb
       onContextMenu={(e) =>
         openMenu(e, [
           status.kind === 'notInstalled' || status.kind === 'installing'
-            ? { label: 'Install', icon: <Download size={14} />, hint: dev ? undefined : 'soon', disabled: !dev || busy, onSelect: () => void primaryAction(app) }
-            : { label: 'Launch', icon: <Play size={14} />, hint: dev ? undefined : 'soon', disabled: !dev || status.kind !== 'installed', onSelect: () => void primaryAction(app) },
+            ? { label: 'Install', icon: <Download size={14} />, disabled: busy, onSelect: () => void primaryAction(app) }
+            : { label: 'Launch', icon: <Play size={14} />, disabled: status.kind !== 'installed', onSelect: () => void primaryAction(app) },
           'separator',
           { label: 'Open on GitHub', icon: <ExternalLink size={14} />, hint: 'soon', disabled: true },
+          ...(installed
+            ? [
+                'separator' as const,
+                {
+                  label: 'Uninstall',
+                  icon: <Trash2 size={14} />,
+                  danger: true,
+                  // Uninstalling an open app would force-close it.
+                  hint: status.kind === 'installed' ? undefined : 'close it first',
+                  disabled: status.kind !== 'installed',
+                  onSelect: () => requestUninstall(app),
+                },
+              ]
+            : []),
         ])
       }
     >
-      <Card app={app} pointer={pointer} status={status} active={active} />
+      {/* Only the top row has open space above it for figures to break into. */}
+      <Card app={app} pointer={pointer} status={status} active={active} breakOut={!place || place.row === 0} />
       {burst && <LaunchBurst key={burst.id} burst={burst} onDone={() => setBurst(null)} />}
     </motion.button>
   )

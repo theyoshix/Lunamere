@@ -1,0 +1,37 @@
+.facts {
+  margin: 0 0 22px;
+  padding: 0 0 0 1.1em;
+  color: var(--text);
+  line-height: 1.7;
+}
+.facts li::marker {
+  color: var(--tile-accent);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  transition: background var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+.button:hover {
+  background: var(--surface-3);
+}
+.danger {
+  border-color: color-mix(in srgb, var(--danger) 70%, transparent);
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+.danger:hover {
+  background: color-mix(in srgb, var(--danger) 36%, transparent);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--danger) 40%, transparent);
+}

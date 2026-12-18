@@ -1,0 +1,313 @@
+//! Installed, running, installing: what each app is doing, kept current and
+//! sent to the page as `app-status` events. The page's AppStatus type
+//! (src/features/apps/status.ts) mirrors the one here.
+
+mod catalog;
+mod detect;
+mod install;
+mod process;
+
+use serde::Serialize;
+use std::collections::HashMap;
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager};
+
+pub const APP_STATUS: &str = "app-status";
+/// How often the watcher checks for apps opened, closed, installed or
+/// removed outside the hub.
+const WATCH_EVERY: Duration = Duration::from_secs(2);
+/// The card's launch animation needs a moment, and so does the app's window.
+const LAUNCH_SETTLE: Duration = Duration::from_millis(1200);
+
+#[derive(Serialize, Clone, Copy, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub enum Phase {
+    Downloading,
+    Verifying,
+    Installing,
+}
+
+#[derive(Serialize, Clone, PartialEq, Debug)]
+#[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum AppStatus {
+    NotInstalled,
+    Installing { phase: Phase, progress: f32 },
+    Installed { version: String, last_opened: Option<u64> },
+    Launching { version: String },
+    Running { version: String },
+    Uninstalling { version: String },
+}
+
+/// What the hub itself is in the middle of, per app.
+#[derive(Clone, Copy)]
+enum Busy {
+    Installing { phase: Phase, progress: f32 },
+    Launching,
+    Uninstalling,
+}
+
+#[derive(Default)]
+pub struct AppsState {
+    busy: Mutex<HashMap<&'static str, Busy>>,
+    /// The last status sent to the page, so only changes are sent.
+    sent: Mutex<HashMap<&'static str, AppStatus>>,
+    /// When each app was last seen starting (ms since 1970), saved to disk.
+    last_opened: Mutex<HashMap<String, u64>>,
+}
+
+#[derive(Serialize, Clone)]
+struct StatusEvent {
+    id: &'static str,
+    status: AppStatus,
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
+fn last_opened_path(app: &AppHandle) -> Option<PathBuf> {
+    Some(app.path().app_data_dir().ok()?.join("last-opened.json"))
+}
+
+pub fn load(app: &AppHandle) -> AppsState {
+    let state = AppsState::default();
+    if let Some(map) = last_opened_path(app)
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|bytes| serde_json::from_slice::<HashMap<String, u64>>(&bytes).ok())
+    {
+        *state.last_opened.lock().unwrap() = map;
+    }
+    state
+}
+
+fn save_last_opened(app: &AppHandle, map: &HashMap<String, u64>) {
+    let Some(path) = last_opened_path(app) else { return };
+    let Ok(json) = serde_json::to_vec(map) else { return };
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let tmp = path.with_extension("json.tmp");
+    if std::fs::write(&tmp, json).is_ok() {
+        let _ = std::fs::rename(tmp, path);
+    }
+}
+
+/// Works out every app's status and sends the ones that changed.
+pub fn refresh(app: &AppHandle) {
+    let state = app.state::<AppsState>();
+    let processes = process::snapshot();
+    for entry in catalog::CATALOG {
+        let busy = state.busy.lock().unwrap().get(entry.id).copied();
+        let status = match (busy, detect::installed(entry.product_name)) {
+            (Some(Busy::Installing { phase, progress }), _) => AppStatus::Installing { phase, progress },
+            (_, None) => AppStatus::NotInstalled,
+            (Some(Busy::Launching), Some(found)) => AppStatus::Launching { version: found.version },
+            (Some(Busy::Uninstalling), Some(found)) => AppStatus::Uninstalling { version: found.version },
+            (None, Some(found)) => {
+                if process::is_running(&processes, &found.exe) {
+                    AppStatus::Running { version: found.version }
+                } else {
+                    let last_opened = state.last_opened.lock().unwrap().get(entry.id).copied();
+                    AppStatus::Installed { version: found.version, last_opened }
+                }
+            }
+        };
+
+        let mut sent = state.sent.lock().unwrap();
+        let previous = sent.get(entry.id).cloned();
+        if previous.as_ref() == Some(&status) {
+            continue;
+        }
+        // Seen starting, whether from the hub or not: that's "last opened".
+        let started = matches!(status, AppStatus::Running { .. })
+            && !matches!(previous, Some(AppStatus::Running { .. }) | Some(AppStatus::Launching { .. }) | None);
+        if started || matches!(status, AppStatus::Launching { .. }) {
+            let mut map = state.last_opened.lock().unwrap();
+            map.insert(entry.id.to_string(), now_ms());
+            save_last_opened(app, &map);
+        }
+        sent.insert(entry.id, status.clone());
+        let _ = app.emit(APP_STATUS, StatusEvent { id: entry.id, status });
+    }
+}
+
+fn set_busy(app: &AppHandle, id: &'static str, busy: Option<Busy>) {
+    {
+        let state = app.state::<AppsState>();
+        let mut map = state.busy.lock().unwrap();
+        match busy {
+            Some(b) => map.insert(id, b),
+            None => map.remove(id),
+        };
+    }
+    refresh(app);
+}
+
+/// Checks on the apps in the background for as long as the hub runs.
+pub fn watch(app: AppHandle) {
+    std::thread::spawn(move || {
+        loop {
+            refresh(&app);
+            std::thread::sleep(WATCH_EVERY);
+        }
+    });
+}
+
+#[derive(Serialize)]
+pub struct AppStatusEntry {
+    id: &'static str,
+    status: AppStatus,
+}
+
+#[tauri::command]
+pub fn list_apps(app: AppHandle) -> Vec<AppStatusEntry> {
+    refresh(&app);
+    let state = app.state::<AppsState>();
+    let sent = state.sent.lock().unwrap();
+    catalog::CATALOG
+        .iter()
+        .filter_map(|e| sent.get(e.id).map(|s| AppStatusEntry { id: e.id, status: s.clone() }))
+        .collect()
+}
+
+fn is_busy(app: &AppHandle, id: &str) -> bool {
+    app.state::<AppsState>().busy.lock().unwrap().contains_key(id)
+}
+
+#[tauri::command]
+pub fn launch_app(app: AppHandle, id: String) -> Result<(), String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    if is_busy(&app, entry.id) {
+        return Ok(());
+    }
+    let found = detect::installed(entry.product_name)
+        .ok_or_else(|| format!("{} isn't installed, so it can't be launched.", entry.product_name))?;
+
+    // Detached and in its own folder: the app is its own program, and keeps
+    // running if the hub closes.
+    const DETACHED_PROCESS: u32 = 0x0000_0008;
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    let mut command = std::process::Command::new(&found.exe);
+    if let Some(dir) = found.exe.parent() {
+        command.current_dir(dir);
+    }
+    command
+        .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
+        .spawn()
+        .map_err(|e| format!("{} didn't start: {e}", entry.product_name))?;
+
+    set_busy(&app, entry.id, Some(Busy::Launching));
+    std::thread::spawn(move || {
+        std::thread::sleep(LAUNCH_SETTLE);
+        set_busy(&app, entry.id, None);
+    });
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn install_app(app: AppHandle, id: String) -> Result<(), String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    if detect::installed(entry.product_name).is_some() {
+        return Ok(());
+    }
+    {
+        let state = app.state::<AppsState>();
+        let mut busy = state.busy.lock().unwrap();
+        if busy.contains_key(entry.id) {
+            return Ok(());
+        }
+        busy.insert(entry.id, Busy::Installing { phase: Phase::Downloading, progress: 0.0 });
+    }
+    refresh(&app);
+
+    let progress = {
+        let app = app.clone();
+        move |phase: Phase, progress: f32| set_busy(&app, entry.id, Some(Busy::Installing { phase, progress }))
+    };
+    let result = install::install(&app, entry, progress).await;
+    set_busy(&app, entry.id, None);
+    result.map_err(|e| format!("{} wasn't installed. {e}", entry.product_name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Reads this machine's install entries and process list, and prints
+    /// what the hub would show. Read-only. cargo test detects -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn detects_this_machine() {
+        let processes = process::snapshot();
+        assert!(!processes.is_empty());
+        for entry in catalog::CATALOG {
+            match detect::installed(entry.product_name) {
+                Some(found) => println!(
+                    "{}: installed {} at {}, running: {}",
+                    entry.id,
+                    found.version,
+                    found.exe.display(),
+                    process::is_running(&processes, &found.exe)
+                ),
+                None => println!("{}: not installed", entry.id),
+            }
+        }
+    }
+}
+
+/// Removes an app with its own uninstaller, silently. Its documents and
+/// settings are kept: Tauri's uninstaller only deletes app data when you tick
+/// its checkbox, which a silent run never shows.
+#[tauri::command]
+pub async fn uninstall_app(app: AppHandle, id: String) -> Result<(), String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    let name = entry.product_name;
+    let Some(found) = detect::installed(name) else {
+        return Ok(());
+    };
+    // A silent uninstall force-closes the app if it's open, losing unsaved
+    // work. Refuse instead, even if the menu item was clicked before it opened.
+    if process::is_running(&process::snapshot(), &found.exe) {
+        return Err(format!("{name} is open. Close it first, so nothing unsaved is lost."));
+    }
+    let uninstaller = found.uninstaller.ok_or_else(|| format!("{name}'s uninstaller is missing. Remove it from Windows Settings > Apps instead."))?;
+    let dir = uninstaller.parent().map(|d| d.to_path_buf()).ok_or("Its install folder is unknown.")?;
+    {
+        let state = app.state::<AppsState>();
+        let mut busy = state.busy.lock().unwrap();
+        if busy.contains_key(entry.id) {
+            return Ok(());
+        }
+        busy.insert(entry.id, Busy::Uninstalling);
+    }
+    refresh(&app);
+
+    // As Tauri's own installer does when it removes an old version: run the
+    // uninstaller in place (`_?=`) so it can be waited for, then delete it and
+    // the folder, if that's now empty. NSIS needs `_?=` last and unquoted, even
+    // with spaces in the path, so it goes in raw.
+    let run = {
+        let (uninstaller, dir) = (uninstaller.clone(), dir.clone());
+        tauri::async_runtime::spawn_blocking(move || {
+            std::process::Command::new(&uninstaller)
+                .arg("/S")
+                .raw_arg(format!("_?={}", dir.display()))
+                .status()
+        })
+    };
+    let result = match run.await {
+        Ok(Ok(status)) if status.success() => {
+            let _ = std::fs::remove_file(&uninstaller);
+            let _ = std::fs::remove_dir(&dir);
+            Ok(())
+        }
+        Ok(Ok(status)) => Err(format!("{name} wasn't uninstalled: its uninstaller stopped with code {}.", status.code().unwrap_or(-1))),
+        Ok(Err(e)) => Err(format!("{name}'s uninstaller didn't start: {e}")),
+        Err(e) => Err(e.to_string()),
+    };
+    set_busy(&app, entry.id, None);
+    result
+}

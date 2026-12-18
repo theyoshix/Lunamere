@@ -1,3 +1,4 @@
+mod apps;
 mod settings;
 mod tray;
 mod webview;
@@ -92,6 +93,8 @@ pub fn run() {
             let loaded = settings::load(&handle);
             tray::sync(&handle, loaded.close_behavior);
             app.manage(SettingsState(Mutex::new(loaded)));
+            app.manage(apps::load(&handle));
+            apps::watch(handle.clone());
 
             for label in ["main", "tray-menu"] {
                 if let Some(w) = app.get_webview_window(label) {
@@ -119,7 +122,19 @@ pub fn run() {
             }
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![get_settings, set_close_behavior, set_motion, set_packing, close_main, show_main, quit_app])
+        .invoke_handler(tauri::generate_handler![
+            get_settings,
+            set_close_behavior,
+            set_motion,
+            set_packing,
+            close_main,
+            show_main,
+            quit_app,
+            apps::list_apps,
+            apps::launch_app,
+            apps::install_app,
+            apps::uninstall_app
+        ])
         .run(tauri::generate_context!())
         .expect("error while running the hub");
 }

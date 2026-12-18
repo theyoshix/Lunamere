@@ -1,6 +1,8 @@
 import { listen } from '@tauri-apps/api/event'
 import { useEffect, useRef, useState } from 'react'
 import { AmbientField } from '@/features/ambient/AmbientField'
+import { useAppStatusSync } from '@/features/apps/sync'
+import { UninstallConfirm } from '@/features/apps/UninstallConfirm'
 import { FirstLaunch } from '@/features/firstLaunch/FirstLaunch'
 import { SettingsModal } from '@/features/settings/SettingsModal'
 import { TileGrid } from '@/features/tiles/TileGrid'
@@ -13,6 +15,7 @@ import styles from './App.module.css'
 
 export function App({ settings }: { settings: Settings | null }) {
   useDevCrash('app')
+  useAppStatusSync()
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   // The window starts hidden; show it once the first themed frame is painted.
@@ -78,6 +81,7 @@ export function App({ settings }: { settings: Settings | null }) {
           packing={settings?.packing ?? 'ordered'}
           onPacking={(v) => void setPacking(v)}
         />
+        <UninstallConfirm />
       </ErrorBoundary>
     </div>
   )

@@ -14,7 +14,7 @@
 // colour from the bottom up, finishing sets off a flash and a shockwave, and
 // installed cards flip now and then to show their back.
 import { motion, useAnimate, useMotionTemplate, useReducedMotionConfig, useTransform } from 'motion/react'
-import { Check, Download, LoaderCircle, Rocket } from 'lucide-react'
+import { Check, Download, LoaderCircle, Rocket, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AppStatus } from '@/features/apps/status'
 import type { AppEntry } from './apps'
@@ -25,7 +25,20 @@ import type { CardPointer } from './useCardPointer'
 const FLIP_EVERY_S = 14
 const BACK_FOR_S = 5
 
-export function Card({ app, pointer, status, active }: { app: AppEntry; pointer: CardPointer; status: AppStatus; active: boolean }) {
+export function Card({
+  app,
+  pointer,
+  status,
+  active,
+  breakOut,
+}: {
+  app: AppEntry
+  pointer: CardPointer
+  status: AppStatus
+  active: boolean
+  /** Whether the figure may rise above the card: not when a card sits above. */
+  breakOut: boolean
+}) {
   const { rotateX, rotateY, x, y } = pointer
   const reduced = useReducedMotionConfig() ?? false
 
@@ -124,6 +137,7 @@ export function Card({ app, pointer, status, active }: { app: AppEntry; pointer:
           <div className={styles.backdrop} style={{ background: app.art.backdrop }} data-back={back || undefined} />
           <div className={styles.foil} data-foil={app.art.foil} />
           {status.kind === 'installing' && <InstallFill />}
+          {status.kind === 'uninstalling' && <InstallFill draining />}
           <div className={styles.scan} />
           <div className={styles.glint} />
           {burst > 0 && <div key={burst} className={styles.flash} />}
@@ -132,7 +146,7 @@ export function Card({ app, pointer, status, active }: { app: AppEntry; pointer:
         <div className={styles.edge} />
 
         {figure && !back && (
-          <div className={styles.figureClip} data-pose={figure.pose}>
+          <div className={styles.figureClip} data-pose={figure.pose} data-contained={breakOut ? undefined : true}>
             <img className={styles.figure} src={figure.src} alt="" draggable={false} />
           </div>
         )}
@@ -193,6 +207,10 @@ function StatusPill({ status }: { status: AppStatus }) {
       icon = <span className={styles.liveDot} />
       label = 'Running'
       break
+    case 'uninstalling':
+      icon = <Trash2 className={styles.statusIcon} />
+      label = 'Uninstalling'
+      break
   }
   return (
     <span className={styles.status} data-state={status.kind}>
@@ -202,11 +220,15 @@ function StatusPill({ status }: { status: AppStatus }) {
   )
 }
 
-/** The rising tide of the app's colour, with a moving wave on top. */
-function InstallFill() {
+/**
+ * The rising tide of the app's colour, with a moving wave on top. Draining
+ * (uninstalling), it starts full and sinks: the uninstaller reports no
+ * progress, so it sinks at a steady pace and never quite empties.
+ */
+function InstallFill({ draining = false }: { draining?: boolean }) {
   const wave = 'M0 10 Q 25 0 50 10 T 100 10 T 150 10 T 200 10 V 20 H 0 Z'
   return (
-    <div className={styles.fill}>
+    <div className={styles.fill} data-draining={draining || undefined}>
       <svg className={styles.wave} viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden>
         <path d={wave} />
       </svg>

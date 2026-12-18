@@ -4,6 +4,8 @@
 // main.tsx imports this dynamically, so it never reaches a release build.
 import { emit } from '@tauri-apps/api/event'
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+import { simulateInstall, simulateLaunch, simulateUninstall } from '@/features/apps/simulate'
+import { APPS } from '@/features/tiles/apps'
 import type { Settings } from './native'
 
 const settings: Settings = { closeBehavior: 'tray', motion: 'full', packing: 'ordered' }
@@ -15,6 +17,17 @@ mockIPC(
   (cmd, args) => {
     const a = (args ?? {}) as Record<string, unknown>
     switch (cmd) {
+      // Apps: nothing installed, and installs and launches are simulated.
+      case 'list_apps':
+        return []
+      case 'install_app':
+      case 'launch_app':
+      case 'uninstall_app': {
+        const app = APPS.find((x) => x.id === a.id)
+        const run = { install_app: simulateInstall, launch_app: simulateLaunch, uninstall_app: simulateUninstall }[cmd]
+        if (app) run(app)
+        return null
+      }
       case 'get_settings':
         return { ...settings }
       case 'set_close_behavior':

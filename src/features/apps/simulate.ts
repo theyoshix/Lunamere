@@ -1,5 +1,6 @@
-// Dev only: a fake install and launch, so the card animations can be built
-// and seen before the real backend exists. Timings are roughly what a real
+// Browser dev only: a fake install and launch, so the card animations can be
+// seen at http://localhost:5174 without the desktop app. The browser mock
+// (lib/browserMock.ts) answers install_app and launch_app with these. Timings are roughly what a real
 // download, check and silent install of a ~10 MB app feel like.
 // Ctrl+Shift+Backspace resets every app to not installed (Ctrl+Shift+R would
 // reload the page in the browser).
@@ -15,6 +16,7 @@ const DOWNLOAD_MS = 4200
 const VERIFY_MS = 900
 const INSTALL_MS = 1600
 const LAUNCH_MS = 1400
+const UNINSTALL_MS = 3000
 /** How long the simulated app stays open before it "quits". */
 const RUN_MS = 20_000
 
@@ -62,6 +64,13 @@ export function simulateLaunch(app: AppEntry) {
       if (getStatus(app.id).kind === 'running') setStatus(app.id, { kind: 'installed', version, lastOpened: Date.now() })
     })
   })
+}
+
+export function simulateUninstall(app: AppEntry) {
+  const status = getStatus(app.id)
+  if (status.kind !== 'installed') return
+  setStatus(app.id, { kind: 'uninstalling', version: status.version })
+  later(UNINSTALL_MS, () => setStatus(app.id, { kind: 'notInstalled' }))
 }
 
 if (import.meta.env.DEV) {
