@@ -156,8 +156,8 @@ export function StorageDialog() {
             <DataFolders folders={current} />
             {current.some((f) => f.hasContent) && (
               <p className={confirm.warning}>
-                One of these holds things you made in {app.name} and haven't saved as files. Deleting moves them to the
-                Recycle Bin.
+                {app.dataWarning ?? `One of these holds things you made in ${app.name} and haven't saved as files.`} Deleting
+                moves them to the Recycle Bin.
               </p>
             )}
           </section>

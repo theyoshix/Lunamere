@@ -28,6 +28,10 @@ const mockData: Record<string, MockFolder[]> = {
     { path: 'C:\\Users\\you\\AppData\\Local\\com.notepadOmega', label: 'From an earlier version', hasContent: false, legacy: true, mb: 279, cacheMb: 261 },
     { path: 'C:\\Users\\you\\AppData\\Local\\com.cecil.notepad-omega', label: 'From an earlier version', hasContent: false, legacy: true, mb: 875, cacheMb: 658 },
   ],
+  hestia: [
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\app.hestia.desktop', label: 'Encryption state for every conversation, and permissions', hasContent: true, legacy: false, mb: 0.4, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\app.hestia.desktop', label: "This device's keys, message history and settings, plus its cache", hasContent: true, legacy: false, mb: 212, cacheMb: 180 },
+  ],
 }
 const report = (id: string) => ({
   running: false,
@@ -70,8 +74,8 @@ mockIPC(
         const name = APPS.find((x) => x.id === a.id)?.name ?? a.id
         // A short wait, as the real one fetches the release details.
         return new Promise((r) => setTimeout(r, 450)).then(() => ({
-          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : '1.6.41',
-          downloadBytes: a.id === 'inkwell' ? 18_300_000 : 18_000_000,
+          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : '1.7.0',
+          downloadBytes: a.id === 'inkwell' ? 18_300_000 : a.id === 'hestia' ? 25_063_596 : 18_000_000,
           library,
           target: `${library}\\${name}`,
           isDefault: library === DEFAULT_LIBRARY,

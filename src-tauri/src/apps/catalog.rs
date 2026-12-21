@@ -77,6 +77,23 @@ pub const CATALOG: &[CatalogEntry] = &[
             DataDir { base: Base::Local, name: "com.cecil.notepad-omega", label: "From an earlier version", has_content: false, legacy: true },
         ],
     },
+    CatalogEntry {
+        id: "hestia",
+        product_name: "Hestia",
+        // Its code is private; installers and this manifest are published
+        // from a public releases repo.
+        manifest_url: "https://raw.githubusercontent.com/theyoshix/hestia-releases/main/hestia.json",
+        pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUyQzFCODhBODY0NjAxQTAKUldTZ0FVYUdpcmpCVWlqVjcxK1pCUlAwLzBuNDJ6OHZYV0NWdytoRjIxSzZQMTd0ZXBKRE53OHgK",
+        releases_page: "https://github.com/theyoshix/hestia-releases/releases",
+        exe_name: "hestia-desktop.exe",
+        data: &[
+            // Its config folder (device.rs) holds each conversation's MLS
+            // state; its web storage holds the device's keys and the message
+            // history. Losing either loses this PC as one of your devices.
+            DataDir { base: Base::Roaming, name: "app.hestia.desktop", label: "Encryption state for every conversation, and permissions", has_content: true, legacy: false },
+            DataDir { base: Base::Local, name: "app.hestia.desktop", label: "This device's keys, message history and settings, plus its cache", has_content: true, legacy: false },
+        ],
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static CatalogEntry> {

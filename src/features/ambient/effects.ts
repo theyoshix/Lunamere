@@ -12,6 +12,11 @@
 //   their ridges. Going out, the ink thins to wisps and clears. Launching, a
 //   drop of ink floods the window and clears.
 //
+// - hearth, Hestia: the warmth of a fire around the card, deep red far out
+//   and orange near it, with licks of flame in the rising heat and sparks
+//   drifting up and flickering out. Going out, the flames sink and the glow
+//   cools. Launching, the fire flares up across the window and dies down.
+//
 // Each shader gets the uniforms in fieldShader.ts; reveal, level and flash
 // are driven by the timings below.
 import type { RoomEffect } from './ambient'
@@ -134,6 +139,46 @@ void main() {
 }
 `
 
+const HEARTH = `
+void main() {
+  vec2 p = pagePx();
+  float d = boxDist(p);
+  float t = uTime;
+
+  // Heat rising: noise that drifts up the window, bent by more noise.
+  vec2 q = p / 210.0 + vec2(0.0, t * 0.32);
+  float heat = fbm(q + vec2(0.9 * fbm(q * 1.6 + t * 0.07), 0.0));
+
+  // Warmth spreads from the card, a little further above it: heat rises.
+  float above = clamp((uBox.y - p.y) / 500.0, -1.0, 1.0);
+  float near = exp(-d / (uReach * (0.34 + 0.08 * above)));
+  float body = smoothstep(uReveal, uReveal - 170.0, d);
+  float flicker = 0.86 + 0.14 * noise(vec2(t * 3.3, 1.7));
+
+  // Licks of flame where the heat runs hot; going out, they sink away.
+  float tongue = smoothstep(0.56, 0.86, heat + near * 0.38 - (1.0 - uLevel) * 0.45);
+
+  // Sparks: one in a few cells, carried up and swaying, flickering out.
+  vec2 sp = p / 44.0 + vec2(0.0, t * 1.5);
+  vec2 id = floor(sp);
+  float r = hash(id);
+  vec2 off = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5;
+  off.x += 0.18 * sin(t * 1.9 + r * 6.2831);
+  float spark = step(0.85, r) * exp(-length(fract(sp) - 0.5 - off * 0.6) * 17.0);
+  spark *= 0.55 + 0.45 * sin(t * 5.0 + r * 40.0);
+
+  vec3 warm = mix(uC, uB, clamp(near * 1.5, 0.0, 1.0));
+  vec3 col = warm * near * 0.38 * flicker;
+  col += mix(uB, uA, tongue) * tongue * near * 0.42;
+  col += mix(uA, vec3(1.0, 0.95, 0.8), 0.45) * spark * (0.35 + near);
+  col += mix(uA, vec3(1.0, 0.9, 0.7), 0.3) * uFlash * (0.3 + 0.7 * heat);
+  col *= body;
+  col *= 1.0 - smoothstep(uReach * 0.7, uReach, d);
+  col *= smoothstep(0.0, 0.2, uLevel);
+  gl_FragColor = vec4(col, 1.0);
+}
+`
+
 const easeOut = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3
 
 export const EFFECTS: Record<RoomEffect, EffectSpec> = {
@@ -163,6 +208,20 @@ export const EFFECTS: Record<RoomEffect, EffectSpec> = {
         reveal: (far + 200) * 1.3 * easeOut(t / spread),
         level: t < spread ? 1 : Math.max(0, 1 - (t - spread) / 0.6),
         flash: flare * flare * 0.7,
+      }
+    },
+  },
+  hearth: {
+    fragment: HEARTH,
+    room: { wave: 640, reach: 740, fadeInS: 0.3, fadeOutS: 0.85 },
+    launch(t, far) {
+      // The fire catches and roars up, then settles back to embers.
+      const catchS = 0.6
+      const flare = Math.max(0, 1 - Math.abs(t - catchS * 0.75) / 0.32)
+      return {
+        reveal: (far + 200) * 1.25 * easeOut(t / catchS),
+        level: t < catchS + 0.1 ? 1 : Math.max(0, 1 - (t - catchS - 0.1) / 0.65),
+        flash: flare * flare * 0.8,
       }
     },
   },

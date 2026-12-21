@@ -79,8 +79,9 @@ export function UninstallConfirm() {
                     <DataFolders folders={folders} />
                     {hasContent && (
                       <p className={styles.warning}>
-                        This includes things you made in {app.name} and haven't saved as files. Save anything you want
-                        to keep first. They'll be in the Recycle Bin if you change your mind.
+                        {app.dataWarning ??
+                          `This includes things you made in ${app.name} and haven't saved as files. Save anything you want to keep first.`}{' '}
+                        They'll be in the Recycle Bin if you change your mind.
                       </p>
                     )}
                   </motion.div>

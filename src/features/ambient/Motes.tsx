@@ -84,6 +84,9 @@ export function Motes() {
     const inkWanted = () => (ambientRef.current?.effect === 'ink' ? 1 : 0)
     /** 0: round motes, rising. 1: ink drops, sinking. */
     let inkness = inkWanted()
+    const emberWanted = () => (ambientRef.current?.effect === 'hearth' ? 1 : 0)
+    /** 0: round motes. 1: embers, rising faster on the heat and flickering. */
+    let emberness = emberWanted()
     const clock = createClock()
 
     let width = 0
@@ -128,6 +131,8 @@ export function Motes() {
         const sx = m.x + Math.sin(t * m.swayFreq + m.phase) * m.swayAmp
         // Twinkle, and brighten in the lit card's light.
         let alpha = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(t * m.twinkle + m.phase))
+        // Embers gutter: a fast, uneven flicker.
+        if (emberness > 0) alpha *= 1 - emberness * 0.45 * (0.5 + 0.5 * Math.sin(t * 11 * m.twinkle + m.phase * 5) * Math.sin(t * 7.3 + m.phase))
         if (spot) {
           const d = Math.hypot(sx - spot.x, m.y - spot.y)
           alpha += 0.5 * Math.max(0, 1 - d / 420)
@@ -171,8 +176,10 @@ export function Motes() {
       if (Math.abs(hexWanted() - hexness) < 0.01) hexness = hexWanted()
       inkness += (inkWanted() - inkness) * (1 - Math.exp(-dt / TURN_EASE_S))
       if (Math.abs(inkWanted() - inkness) < 0.005) inkness = inkWanted()
-      // Rising at 0, sinking a little faster at 1, as if weighed down.
-      const lift = 1 - inkness * 2.3
+      emberness += (emberWanted() - emberness) * (1 - Math.exp(-dt / TURN_EASE_S))
+      if (Math.abs(emberWanted() - emberness) < 0.005) emberness = emberWanted()
+      // Rising at rest, sinking for ink as if weighed down, rising faster for embers.
+      const lift = 1 - inkness * 2.3 + emberness * 1.6
       for (const m of motes) {
         m.y -= m.speed * lift * dt
         if (m.y < -10) Object.assign(m, spawn('below'))
@@ -190,6 +197,7 @@ export function Motes() {
         colours = target()
         hexness = hexWanted()
         inkness = inkWanted()
+        emberness = emberWanted()
         draw(clock.now)
       } else if (!document.hidden) {
         frame = requestAnimationFrame(tick)
@@ -200,6 +208,7 @@ export function Motes() {
         colours = target()
         hexness = hexWanted()
         inkness = inkWanted()
+        emberness = emberWanted()
         draw(clock.now)
       }
     }

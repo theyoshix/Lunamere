@@ -10,7 +10,8 @@ import { getStatus, resetStatuses, setStatus } from './status'
 /** The apps' real current versions, so the simulation shows true numbers. */
 const VERSIONS: Record<string, string> = {
   inkwell: '2.0.0-alpha.2',
-  'notepad-omega': '1.6.38',
+  'notepad-omega': '1.7.0',
+  hestia: '0.9.2',
 }
 const DOWNLOAD_MS = 4200
 const VERIFY_MS = 900
