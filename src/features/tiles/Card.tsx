@@ -3,8 +3,8 @@
 //   frame    the inner border
 //   edge     a holographic rim
 //   figure   the cut-out character or emblem, which can break out above the card
-//   screens  see-through screens in front of the figure (Notepad Omega's)
-//   face     number, status, name, tagline (or, on the back, the app's details)
+//   front    what hangs in front of the figure: Notepad Omega's screens, Inkwell's ink
+//   face     status, name, tagline (or, on the back, the app's details)
 //   glare    light that follows the pointer
 // The card tilts toward the pointer and its layers sit at different depths,
 // so they shift against each other. With reduced motion the card stays flat,
@@ -24,6 +24,7 @@ import { markSeen, seenVersion } from '@/features/apps/seenVersions'
 import { versionOf, type AppStatus } from '@/features/apps/status'
 import type { AppEntry } from './apps'
 import styles from './Card.module.css'
+import { FairyLights, RisingInk } from './InkwellScene'
 import { OmegaScreens } from './OmegaScreens'
 import type { CardPointer } from './useCardPointer'
 
@@ -179,6 +180,7 @@ export function Card({
         <div className={styles.clip}>
           <div className={styles.backdrop} style={{ background: app.art.backdrop }} data-back={back || undefined} />
           <div className={styles.foil} data-foil={app.art.foil} />
+          {app.art.lights === 'fairyLights' && !back && <FairyLights />}
           {status.kind === 'installing' && <InstallFill />}
           {status.kind === 'uninstalling' && <InstallFill draining />}
           <div className={styles.scan} />
@@ -197,6 +199,7 @@ export function Card({
         )}
 
         {app.art.front === 'omegaScreens' && !back && <OmegaScreens />}
+        {app.art.front === 'risingInk' && !back && <RisingInk />}
 
         {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} hasFigure={!!figure} />}
 
@@ -211,11 +214,8 @@ function FrontFace({ app, status, hasFigure }: { app: AppEntry; status: AppStatu
   return (
     // A size container: everything inside scales with the card.
     <div className={styles.face} data-has-figure={hasFigure || undefined}>
-      <div className={styles.top}>
-        <span className={styles.number}>Nº {String(app.number).padStart(2, '0')}</span>
-        <StatusPill status={status} />
-      </div>
       <div className={styles.meta}>
+        <StatusPill status={status} />
         <span className={styles.name} data-text={app.name}>
           {app.name}
         </span>

@@ -175,9 +175,9 @@
 <rect x="1112" y="479" width="4" height="6" fill="#e879f9" fill-opacity=".8"/>
 </g>
 <polygon points="1122,250 961,529 639,529 478,250 639,-29 961,-29" fill="none" stroke="#07050b" stroke-width="24"/><polygon points="1131,250 966,537 635,537 469,250 634,-37 966,-37" fill="none" stroke="#e879f9" stroke-width="4" stroke-opacity=".75"/><polygon points="1131,250 966,537 635,537 469,250 634,-37 966,-37" fill="none" stroke="#e879f9" stroke-width="16" stroke-opacity=".16"/>
-<ellipse cx="210" cy="205" rx="300" ry="250" fill="url(#gold)"/>
+<g transform="translate(21 -66) scale(.9)"><ellipse cx="210" cy="205" rx="300" ry="250" fill="url(#gold)"/>
 <path d="M118 296h54v-10c-30-18-46-48-46-82 0-52 36-88 84-88s84 36 84 88c0 34-16 64-46 82v10h54" fill="none" stroke="#f5b82e" stroke-opacity="0.13" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M118 296h54v-10c-30-18-46-48-46-82 0-52 36-88 84-88s84 36 84 88c0 34-16 64-46 82v10h54" fill="none" stroke="#f5b82e" stroke-opacity="0.3" stroke-width="17" stroke-linejoin="round" stroke-linecap="round"/>
 <path d="M118 296h54v-10c-30-18-46-48-46-82 0-52 36-88 84-88s84 36 84 88c0 34-16 64-46 82v10h54" fill="none" stroke="#ffd564" stroke-opacity="1" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>
-<path d="M118 296h54v-10c-30-18-46-48-46-82 0-52 36-88 84-88s84 36 84 88c0 34-16 64-46 82v10h54" fill="none" stroke="#fff6d8" stroke-opacity="1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M118 296h54v-10c-30-18-46-48-46-82 0-52 36-88 84-88s84 36 84 88c0 34-16 64-46 82v10h54" fill="none" stroke="#fff6d8" stroke-opacity="1" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>
 <rect y="505" width="1200" height="95" fill="#08060d"/><path d="M0 505h1200" stroke="#e879f9" stroke-opacity=".28" stroke-width="3"/><ellipse cx="816" cy="560" rx="380" ry="60" fill="url(#pink)"/><ellipse cx="210" cy="560" rx="230" ry="46" fill="url(#gold)"/></svg>

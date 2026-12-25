@@ -9,10 +9,11 @@ export type TileSize = 'small' | 'medium' | 'wide' | 'large'
 /**
  * The card's foil, the holographic layer over the backdrop.
  * holo: rainbow bands. hex: hexagon rims, magenta and gold. galaxy: scattered
- * glitter. etched: fine diagonal lines, lit like firelight.
+ * glitter. stardust: silver and gold dust under a band of moonlight. etched:
+ * fine diagonal lines, lit like firelight.
  * projection: a grid of light points and scan bands, in the app's own colour.
  */
-export type Foil = 'holo' | 'hex' | 'galaxy' | 'etched' | 'projection'
+export type Foil = 'holo' | 'hex' | 'galaxy' | 'stardust' | 'etched' | 'projection'
 
 export interface TileArt {
   /** CSS background behind everything: gradients, or url(...) for a painted backdrop. */
@@ -33,7 +34,9 @@ export interface TileArt {
     breakFrom?: string
   }
   /** Something that hangs in front of the figure, behind the text. */
-  front?: 'omegaScreens'
+  front?: 'omegaScreens' | 'risingInk'
+  /** Lights that twinkle on the backdrop, behind the figure. */
+  lights?: 'fairyLights'
   foil: Foil
 }
 
@@ -73,10 +76,12 @@ export const APPS: AppEntry[] = [
     effect: 'ink',
     number: 1,
     art: {
-      backdrop:
-        'radial-gradient(70% 90% at 78% 20%, rgb(214 224 240 / 0.38), transparent 60%), radial-gradient(60% 80% at 15% 110%, rgb(210 60 88 / 0.55), transparent 65%), radial-gradient(2px 2px at 20% 30%, #fff, transparent), radial-gradient(1.5px 1.5px at 45% 18%, #fff, transparent), radial-gradient(1px 1px at 62% 40%, #fff, transparent), radial-gradient(1.5px 1.5px at 33% 55%, #fff, transparent), linear-gradient(165deg, #0b0d16, #151821 55%, #07080b)',
-      figure: { src: '/tiles/inkwell/figure.png', pose: 'full' },
-      foil: 'galaxy',
+      // Her blanket fort, painted for the card.
+      backdrop: "url('/tiles/inkwell/room.svg') center bottom / cover no-repeat #170d24",
+      figure: { src: '/tiles/inkwell/figure.webp', pose: 'scene' },
+      lights: 'fairyLights',
+      front: 'risingInk',
+      foil: 'stardust',
     },
   },
   {

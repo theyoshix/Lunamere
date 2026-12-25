@@ -1,0 +1,142 @@
+.canvas,
+.ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* --- Fairy lights --- */
+.wire {
+  fill: none;
+  stroke: #1c1018;
+  stroke-width: 2.5;
+}
+.bulb {
+  animation: twinkle var(--t) ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.37s);
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.38;
+  }
+}
+
+/* --- Rising ink: in front of the figure, behind the text --- */
+.ink {
+  border-radius: var(--r);
+  transform: translateZ(44px);
+}
+.stream {
+  fill: none;
+  stroke: url(#ink-fill);
+  stroke-width: 9;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+/* Light running up the stream, off the nib. */
+.flow {
+  fill: none;
+  stroke: #f4efff;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 9 16;
+  animation: flow 2.6s linear infinite;
+}
+@keyframes flow {
+  to {
+    stroke-dashoffset: -25;
+  }
+}
+.drop {
+  fill: #b99bff;
+  animation: rise 4.5s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -1.9s);
+}
+@keyframes rise {
+  0% {
+    transform: translateY(26px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-46px);
+    opacity: 0;
+  }
+}
+
+/*
+ * The tales take turns, a third of the cycle each: drawn up out of the
+ * stream, afloat, then thinning away. At rest (reduced motion) only the
+ * dragon shows.
+ */
+.tale {
+  fill: url(#ink-fill);
+  stroke: #f1ebff;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: tale 21s ease-in-out infinite;
+}
+.tale[data-tale='dragon'] {
+  opacity: 1;
+}
+.tale[data-tale='ship'] {
+  animation-delay: -14s;
+}
+.tale[data-tale='castle'] {
+  animation-delay: -7s;
+}
+.hole {
+  fill: #2a1150;
+  stroke: none;
+}
+@keyframes tale {
+  0% {
+    opacity: 0;
+    transform: translateY(44px) scale(0.35, 0.15);
+  }
+  6% {
+    opacity: 1;
+    transform: none;
+  }
+  12% {
+    transform: translateY(-7px) rotate(-2deg);
+  }
+  18% {
+    transform: translateY(2px) rotate(1.5deg);
+  }
+  25% {
+    transform: translateY(-6px) rotate(-1deg);
+  }
+  29% {
+    opacity: 1;
+    transform: translateY(-8px);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translateY(-40px) scale(1.25, 1.1);
+  }
+}
+
+/* Square and tall cards centre her, so there's no open space for the ink. */
+@container card (aspect-ratio < 1.5) {
+  .ink {
+    display: none;
+  }
+}
+@container card (max-height: 140px) {
+  .ink {
+    display: none;
+  }
+}
