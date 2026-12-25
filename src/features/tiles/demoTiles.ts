@@ -1,10 +1,10 @@
 // Dev builds only: Ctrl+Shift+Up adds a demo tile and Ctrl+Shift+Down removes
-// one, to watch the board zoom. Release builds return the apps unchanged.
+// one, to watch the board zoom and turn pages. Release builds return the apps unchanged.
 import { useEffect, useState } from 'react'
 import type { AppEntry, Foil, TileSize } from './apps'
 
 const FOILS: Foil[] = ['holo', 'galaxy', 'etched']
-const CYCLE: TileSize[] = ['wide', 'medium', 'small', 'medium', 'wide', 'small', 'large', 'small']
+const CYCLE: TileSize[] = ['wide', 'wide', 'wide', 'wide', 'wide', 'medium', 'small', 'medium', 'large', 'small']
 
 export function useDemoTiles(apps: AppEntry[]): AppEntry[] {
   const [extra, setExtra] = useState(0)

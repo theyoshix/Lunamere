@@ -11,7 +11,9 @@ import { useAppStatus, type AppStatus } from '@/features/apps/status'
 import { Card } from './Card'
 import { LaunchBurst, type Burst } from './LaunchBurst'
 import { useCardPointer } from './useCardPointer'
-import { fitBoard, type Packing, type Placement } from './layout'
+import { BoardPager } from './BoardPager'
+import { fitPages, type Packing, type Placement } from './layout'
+import { usePages } from './usePages'
 import styles from './TileGrid.module.css'
 
 /** Watches an element's content box. */
@@ -35,7 +37,11 @@ export function TileGrid({ packing }: { packing: Packing }) {
   useDevCrash('board')
   const apps = useDemoTiles(APPS)
   const [areaRef, area] = useSize<HTMLDivElement>()
-  const layout = useMemo(() => fitBoard(apps.map((a) => a.size), area.width, area.height, packing), [apps, area.width, area.height, packing])
+  const layout = useMemo(() => fitPages(apps.map((a) => a.size), area.width, area.height, packing), [apps, area.width, area.height, packing])
+
+  const paged = layout.pages.length > 1
+  const pageWidth = layout.columns * (layout.cell + layout.gap) - layout.gap
+  const pager = usePages(areaRef, layout.pages.length, pageWidth + layout.gap)
 
   // Tiles glide to their new size and place when the count or packing changes, but not
   // while the window is being resized (that would lag behind the edge).
@@ -52,11 +58,27 @@ export function TileGrid({ packing }: { packing: Packing }) {
 
   return (
     <section className={styles.board} aria-label="Your apps">
-      <div ref={areaRef} className={styles.area} data-scrolls={layout.scrolls || undefined}>
+      {/* layoutScroll: gliding tiles are measured with the scroll taken into account. */}
+      <motion.div
+        ref={areaRef}
+        layoutScroll
+        className={styles.area}
+        data-scrolls={layout.scrolls || undefined}
+        data-paged={paged || undefined}
+        // Tabbing to a card on another page turns to it. A click doesn't: that card is already in view.
+        onFocus={(e) => {
+          if (!paged || !e.target.matches(':focus-visible')) return
+          const index = apps.findIndex((app) => app.id === e.target.dataset.app)
+          const page = layout.pages.findIndex((tiles) => tiles.includes(index))
+          if (page >= 0) pager.go(page)
+        }}
+      >
         <div
           className={styles.grid}
           style={{
-            gridTemplateColumns: `repeat(${layout.columns}, ${layout.cell}px)`,
+            gridTemplateColumns: `repeat(${paged ? Math.max(...layout.placements.map((p) => p.col + p.w)) : layout.columns}, ${layout.cell}px)`,
+            // Centres the page in view; its neighbours show at the window's edges.
+            ['--page-side' as string]: paged ? `${Math.max(0, Math.floor((area.width - pageWidth) / 2))}px` : undefined,
             gridAutoRows: `${layout.cell}px`,
             gap: `${layout.rowGap}px ${layout.gap}px`,
             ['--row-gap' as string]: `${layout.rowGap}px`,
@@ -67,7 +89,8 @@ export function TileGrid({ packing }: { packing: Packing }) {
             <Tile key={app.id} app={app} index={i} place={layout.placements[i]} animateLayout={animateLayout} />
           ))}
         </div>
-      </div>
+      </motion.div>
+      {paged && <BoardPager page={pager.page} pages={layout.pages.map((page) => page.map((i) => apps[i].name))} onGo={pager.go} />}
     </section>
   )
 }

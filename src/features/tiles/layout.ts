@@ -1,5 +1,9 @@
-// Fits the tiles to the board: the fewer tiles, the bigger they are.
+// Fits the tiles to the board: the fewer tiles, the bigger they are, down to
+// the size that PAGE_APPS of them get (2 x 2 in the default window). Apps past
+// that never shrink the cards: they go on further pages to the right, each the
+// same shape as the first, and the board scrolls sideways (fitPages).
 //
+// How a page is fitted (fitBoard):
 // Every column count from the widest tile up to "all in one row" is tried.
 // For each, the tiles are packed (first fit, like CSS `grid-auto-flow: dense`),
 // and the cell size is the largest that fits both the width and the height.
@@ -8,7 +12,8 @@
 // two sit side by side, smaller; and once a second row is clearly better than
 // squeezing them into one, the layout drops to two rows.
 //
-// Below MIN_CELL the board stops shrinking and scrolls instead.
+// Below MIN_CELL a page stops shrinking and scrolls down instead. The smallest
+// window still fits 2 x 2 wide cards above it.
 
 import type { TileSize } from './apps'
 
@@ -19,8 +24,10 @@ export const SPANS: Record<TileSize, { w: number; h: number }> = {
   large: { w: 4, h: 4 },
 }
 
-/** Smallest cell before the board scrolls instead of shrinking. */
-export const MIN_CELL = 84
+/** How many apps set the size of the cards. More than this, and the board gets pages. */
+export const PAGE_APPS = 4
+/** Smallest cell before the board scrolls down instead of shrinking. */
+export const MIN_CELL = 72
 /** Biggest cell: one small tile shouldn't fill a 4K screen. */
 export const MAX_CELL = 420
 /** Gap as a share of the cell, so spacing zooms with the tiles. */
@@ -55,8 +62,13 @@ export interface BoardLayout {
   columns: number
   rows: number
   placements: Placement[]
-  /** True when the tiles hit MIN_CELL and the board scrolls. */
+  /** True when the tiles hit MIN_CELL and the board scrolls down. */
   scrolls: boolean
+}
+
+export interface PagedLayout extends BoardLayout {
+  /** Which tiles are on each page, by index. `columns` and `rows` are one page's. */
+  pages: number[][]
 }
 
 const gapFor = (cell: number) => Math.round(Math.min(MAX_GAP, Math.max(MIN_GAP, cell * GAP_RATIO)))
@@ -157,4 +169,43 @@ export function fitBoard(sizes: TileSize[], width: number, height: number, packi
   const columns = Math.max(widest, Math.floor((width + gap) / (MIN_CELL + gap)))
   const packed = pack(sizes, columns, packing)
   return { cell: MIN_CELL, gap, rowGap: rowGapFor(MIN_CELL), columns: usedColumns(packed.placements), rows: packed.rows, placements: packed.placements, scrolls: true }
+}
+
+/**
+ * The whole board: the first PAGE_APPS tiles fix the cell size and the page's
+ * shape, and the rest fill pages of that shape to the right of it.
+ */
+export function fitPages(sizes: TileSize[], width: number, height: number, packing: Packing = 'ordered'): PagedLayout {
+  const first = fitBoard(sizes.slice(0, PAGE_APPS), width, height, packing)
+  const firstPage = first.placements.map((_, i) => i)
+  if (sizes.length <= PAGE_APPS || !first.placements.length) return { ...first, pages: [firstPage] }
+  // Too small even for one page: everything in one long board, scrolling down.
+  if (first.scrolls) {
+    const all = pack(sizes, first.columns, packing)
+    return { ...first, rows: all.rows, placements: all.placements, pages: [sizes.map((_, i) => i)] }
+  }
+
+  const pages = [firstPage]
+  const placements = [...first.placements]
+  let page: number[] = []
+  let placed: Placement[] = []
+  const finish = () => {
+    const offset = pages.length * first.columns
+    // A tile taller than the page (a large one on a single-row page) is cut to it.
+    placements.push(...placed.map((p) => ({ ...p, col: p.col + offset, h: Math.min(p.h, first.rows) })))
+    pages.push(page)
+  }
+  for (let i = PAGE_APPS; i < sizes.length; i++) {
+    const packed = pack([...page, i].map((n) => sizes[n]), first.columns, packing)
+    if (page.length && packed.rows > first.rows) {
+      finish()
+      page = [i]
+      placed = pack([sizes[i]], first.columns, packing).placements
+    } else {
+      page = [...page, i]
+      placed = packed.placements
+    }
+  }
+  finish()
+  return { ...first, placements, pages }
 }

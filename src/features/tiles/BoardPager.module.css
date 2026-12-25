@@ -1,0 +1,49 @@
+/* In the board's bottom margin, so it never takes room from the cards. */
+.pager {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+}
+.arrow,
+.dot {
+  display: grid;
+  place-items: center;
+  height: 26px;
+  padding: 0;
+  color: var(--text);
+  opacity: 0.6;
+  transition: opacity var(--dur-fast);
+}
+.arrow {
+  width: 30px;
+}
+.dot {
+  width: 22px;
+}
+.dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+  transition: width var(--dur) var(--ease-out), box-shadow var(--dur);
+}
+.dot[aria-current] {
+  width: 34px;
+  opacity: 1;
+}
+.dot[aria-current]::before {
+  width: 24px;
+  box-shadow: 0 0 12px rgb(200 180 255 / 0.7);
+}
+.arrow:hover,
+.dot:hover {
+  opacity: 1;
+}
+.arrow[aria-disabled] {
+  opacity: 0.2;
+}

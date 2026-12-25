@@ -1,15 +1,17 @@
 .board {
   display: flex;
   flex-direction: column;
+  position: relative;
   height: 100%;
-  /* Extra room on top: figures break out above their cards' top edges. */
-  padding: clamp(44px, 9vh, 96px) 40px 36px;
 }
 
-/* The space the tiles are fitted into (layout.ts measures it). */
+/* The space the tiles are fitted into (layout.ts measures it, inside the
+   padding). It scrolls, so the padding is here: nothing gets cut off in it. */
 .area {
   flex: 1;
   min-height: 0;
+  /* Extra room on top: figures break out above their cards' top edges. */
+  padding: clamp(44px, 9vh, 96px) 40px 36px;
   display: grid;
   place-items: center;
 }
@@ -18,7 +20,26 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
-
+/* More apps than fit one page: they carry on to the right, at the same size.
+   BoardPager stands in for the scrollbar. */
+.area[data-paged] {
+  place-items: center start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.area[data-paged]::-webkit-scrollbar {
+  display: none;
+}
+.area[data-paged] .grid {
+  padding-inline: var(--page-side);
+}
+.area[data-paged] .cell {
+  scroll-snap-align: start;
+  scroll-margin-inline-start: calc(40px + var(--page-side));
+}
 
 .grid {
   display: grid;
