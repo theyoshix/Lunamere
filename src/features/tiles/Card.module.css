@@ -83,13 +83,25 @@
     var(--px) var(--py);
   filter: brightness(0.8) contrast(1.3) saturate(1.3);
 }
-/* Fine etched lines, lit in rainbow by the angle of the light. */
+/* Fine etched lines, lit like firelight by the angle of the light. */
 .foil[data-foil='etched'] {
   background-image:
     repeating-linear-gradient(60deg, transparent 0 3px, rgb(255 255 255 / 0.55) 3px 4px),
-    conic-gradient(from var(--angle) at var(--px) var(--py), hsl(0 90% 65%), hsl(60 90% 65%), hsl(180 90% 65%), hsl(270 90% 65%), hsl(360 90% 65%));
+    conic-gradient(from var(--angle) at var(--px) var(--py), hsl(18 90% 40%), hsl(45 95% 68%), hsl(28 90% 45%), hsl(38 95% 65%), hsl(18 90% 40%));
   background-blend-mode: multiply;
   filter: brightness(0.9) saturate(1.4);
+}
+/* A hologram: points of light on a grid, and scan bands that slide as the light moves. */
+.foil[data-foil='projection'] {
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--tile-accent) 60%, white) 0 0.8px, transparent 1.5px),
+    repeating-linear-gradient(0deg, transparent 0 4%, color-mix(in srgb, var(--tile-accent) 55%, transparent) 7%, transparent 10% 14%),
+    linear-gradient(115deg, transparent 30%, color-mix(in srgb, var(--tile-accent) 70%, transparent) 46%, rgb(255 154 92 / 0.55) 52%, transparent 66%);
+  background-size: 9px 9px, 100% 200%, 250% 250%;
+  background-position:
+    calc(var(--dx) * 0.3) calc(var(--dy) * 0.3),
+    0 var(--py),
+    var(--px) var(--py);
 }
 
 /*
@@ -162,6 +174,12 @@
   transform: translateZ(34px);
   pointer-events: none;
 }
+/* Above the card's edge, only the part right of --break-from shows (apps.ts). */
+.figureStep {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, var(--break-from) 0, var(--break-from) -40%, 100% -40%, 100% 100%, 0 100%);
+}
 .figure {
   position: absolute;
   /* Breathing: a slow rise and settle, out of step with the other cards. */
@@ -182,7 +200,7 @@
     transform: translateY(-1.1%) scale(1.012);
   }
 }
-/* A card with another card above it: the figure stays inside the frame. */
+/* A card with another card above it: the figure stays inside, but for the ears (below). */
 .figureClip[data-contained] {
   clip-path: inset(0 round var(--r));
 }
@@ -197,6 +215,25 @@
   height: 96%;
   top: -11%;
   right: 4%;
+}
+/* A scene: whole, off to the right so the text has the left; her ears break out. */
+.figureClip[data-pose='scene'] .figure {
+  height: 115.5%;
+  top: -14%;
+  right: -2%;
+}
+/* With a card above, the ears fill the gap between the two and stop short of
+   that card. The 2.4% is how far breathing lifts them. */
+.figureClip:not([data-pose='full'])[data-contained] {
+  clip-path: inset(calc(-1 * var(--row-gap, 0px)) 0 0 0 round 0 0 var(--r) var(--r));
+}
+.figureClip[data-pose='scene'][data-contained] .figure {
+  height: calc(99.1% + var(--row-gap, 0px));
+  top: calc(2.4% - var(--row-gap, 0px));
+  right: 0;
+}
+.figureClip[data-pose='badge'][data-contained] .figure {
+  top: calc(2.4% - var(--row-gap, 0px));
 }
 
 /* --- Front: text --- */
@@ -331,7 +368,8 @@
  * Small cards: the art and a one-line name, nothing else.
  */
 @container card (aspect-ratio < 1.5) {
-  .figureClip {
+  .figureClip,
+  .figureClip:not([data-pose='full'])[data-contained] {
     clip-path: inset(0 round var(--r));
   }
   .figureClip[data-pose='full'] .figure {
@@ -340,11 +378,20 @@
     right: 50%;
     translate: 50% 0;
   }
-  .figureClip[data-pose='badge'] .figure {
+  .figureClip[data-pose='badge'] .figure,
+  .figureClip[data-pose='badge'][data-contained] .figure {
     height: 66%;
     top: 6%;
     right: 50%;
     translate: 50% 0;
+  }
+  /* She sits right of the scene's middle, so it's centred on her. */
+  .figureClip[data-pose='scene'] .figure,
+  .figureClip[data-pose='scene'][data-contained] .figure {
+    height: 84%;
+    top: 7%;
+    right: 50%;
+    translate: 42% 0;
   }
 }
 @container (aspect-ratio < 1.5) {

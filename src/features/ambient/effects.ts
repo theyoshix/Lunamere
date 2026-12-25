@@ -17,6 +17,11 @@
 //   drifting up and flickering out. Going out, the flames sink and the glow
 //   cools. Launching, the fire flares up across the window and dies down.
 //
+// - hologram, Nocturne: a projector on the floor throws the card into the
+//   air, and an equalizer made of points of light plays around it, with an
+//   orange spark at each bar's peak. Going out, the bars drop. Launching,
+//   the light is drawn in to the card, as before a drop, and then bursts.
+//
 // Each shader gets the uniforms in fieldShader.ts; reveal, level and flash
 // are driven by the timings below.
 import type { RoomEffect } from './ambient'
@@ -179,6 +184,78 @@ void main() {
 }
 `
 
+const HOLOGRAM = `
+const float DOT = 11.0;
+
+// A bar's height now, 0..1: slow swells, and a soft beat they all share.
+float barHeight(float i, float side) {
+  float s = i + side * 37.0;
+  float swell = 0.5 + 0.5 * sin(s * 0.31 + uTime * 0.9) * sin(s * 0.117 - uTime * 0.53);
+  float own = noise(vec2(s * 0.83, uTime * 1.5));
+  float beat = exp(-fract(uTime * 1.25) * 3.2);
+  return clamp(0.12 + 0.62 * swell * own + 0.34 * own * own + 0.12 * beat * own, 0.0, 1.0);
+}
+
+void main() {
+  vec2 p = pagePx();
+  float d = boxDist(p);
+
+  // The grid of points, each worked out at its centre.
+  vec2 id = floor((p - uBox.xy) / DOT);
+  vec2 c = (id + 0.5) * DOT;
+  vec2 q = abs(c) - uBox.zw;
+  float dc = length(max(q, 0.0));
+
+  // Which bar a point belongs to: a column above and below the card, a row
+  // at its sides, and rays fanning out from its corners.
+  float bar;
+  float side;
+  if (q.x <= 0.0) { bar = id.x; side = step(0.0, c.y); }
+  else if (q.y <= 0.0) { bar = id.y; side = 2.0 + step(0.0, c.x); }
+  else { bar = floor(atan(q.y, q.x) * 7.0); side = 4.0 + step(0.0, c.x) + 2.0 * step(0.0, c.y); }
+
+  float tall = (26.0 + uReach * 0.44 * barHeight(bar, side)) * uLevel;
+  float on = 1.0 - smoothstep(tall - DOT, tall, dc);
+  float peak = exp(-pow((dc - tall - DOT * 0.6) / (DOT * 0.55), 2.0));
+
+  float r = length(p - uBox.xy - c);
+  float point = smoothstep(3.1, 1.3, r) + 0.28 * exp(-r * r / 14.0);
+  // Points shimmer on their own; a scan band climbs through them all.
+  float shimmer = 0.72 + 0.28 * sin(uTime * 2.1 + hash(id) * 6.2831);
+  float scan = pow(0.5 + 0.5 * sin(p.y * 0.012 + uTime * 0.9), 10.0);
+  float fall = exp(-dc / (uReach * 0.4));
+
+  vec3 col = mix(uB, uA, fall) * on * point * shimmer * (0.42 + 0.35 * scan) * (0.35 + 0.65 * fall);
+  col += uC * peak * point * 0.62 * uLevel;
+  // The points that aren't lit, barely there.
+  col += uB * point * 0.07 * fall;
+
+  // The projector: from the middle of the floor to the foot of the card.
+  vec2 lens = vec2(uRes.x * 0.5 / uScale, uRes.y / uScale + 8.0);
+  float foot = uBox.y + uBox.w;
+  float gap = lens.y - foot;
+  if (gap > 12.0 && p.y > foot) {
+    float k = clamp((p.y - foot) / gap, 0.0, 1.0);
+    float w = mix(uBox.z, 5.0, k);
+    float u = (p.x - mix(uBox.x, lens.x, k)) / w;
+    float inside = 1.0 - smoothstep(0.86, 1.0, abs(u));
+    float streaks = 0.55 + 0.45 * noise(vec2(u * 9.0, uTime * 0.35));
+    col += mix(uB, uA, k) * inside * streaks * (0.1 + 0.3 * k * k);
+  }
+
+  // The light around it all, and the burst.
+  col += uB * exp(-d / (uReach * 0.26)) * 0.16;
+  float ring = exp(-pow((d - uReveal) / 60.0, 2.0)) * step(1.0, uReveal);
+  col += mix(uA, uC, 0.35) * ring * uFlash * (0.25 + 1.1 * point);
+  col += uA * uFlash * point * 0.35;
+
+  col *= smoothstep(uReveal + 1.0, uReveal - 110.0, d);
+  col *= 1.0 - smoothstep(uReach * 0.7, uReach, d);
+  col *= smoothstep(0.0, 0.2, uLevel);
+  gl_FragColor = vec4(col, 1.0);
+}
+`
+
 const easeOut = (x: number) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3
 
 export const EFFECTS: Record<RoomEffect, EffectSpec> = {
@@ -222,6 +299,24 @@ export const EFFECTS: Record<RoomEffect, EffectSpec> = {
         reveal: (far + 200) * 1.25 * easeOut(t / catchS),
         level: t < catchS + 0.1 ? 1 : Math.max(0, 1 - (t - catchS - 0.1) / 0.65),
         flash: flare * flare * 0.8,
+      }
+    },
+  },
+  hologram: {
+    fragment: HOLOGRAM,
+    room: { wave: 760, reach: 700, fadeInS: 0.28, fadeOutS: 0.7 },
+    launch(t, far) {
+      // Out a little way, drawn back in to the card, and then the drop.
+      const drop = 0.42
+      if (t < drop) {
+        const k = t / drop
+        return { reveal: 240 * Math.sin(Math.PI * k ** 0.6), level: 1, flash: 0.15 * k }
+      }
+      const s = t - drop
+      return {
+        reveal: (far + 200) * 1.2 * easeOut(s / 0.6),
+        level: s < 0.45 ? 1 : Math.max(0, 1 - (s - 0.45) / 0.6),
+        flash: Math.max(0, 1 - s / 0.65) ** 1.5 * 0.85,
       }
     },
   },

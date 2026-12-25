@@ -8,9 +8,10 @@ export type TileSize = 'small' | 'medium' | 'wide' | 'large'
 
 /**
  * The card's foil, the holographic layer over the backdrop.
- * holo: rainbow bands. galaxy: scattered glitter. etched: fine diagonal lines.
+ * holo: rainbow bands. galaxy: scattered glitter. etched: fine diagonal lines, lit like firelight.
+ * projection: a grid of light points and scan bands, in the app's own colour.
  */
-export type Foil = 'holo' | 'galaxy' | 'etched'
+export type Foil = 'holo' | 'galaxy' | 'etched' | 'projection'
 
 export interface TileArt {
   /** CSS background behind everything: gradients, or url(...) for a painted backdrop. */
@@ -21,8 +22,14 @@ export interface TileArt {
     /**
      * full: a full-body figure, anchored bottom-right, whose head breaks out
      * above the card's top edge. badge: a centred emblem, kept inside the card.
+     * scene: a figure with her surroundings, wider than tall, filling the card.
      */
-    pose: 'full' | 'badge'
+    pose: 'full' | 'badge' | 'scene'
+    /**
+     * How far across the card (from the left) breaking out of the top begins,
+     * for art with something besides her ears up there. Omit for the full width.
+     */
+    breakFrom?: string
   }
   foil: Foil
 }
@@ -100,11 +107,30 @@ export const APPS: AppEntry[] = [
       "This includes this PC's keys for Hestia and its message history. Without them, this PC may need setting up again as one of your devices, and that history can't be read again.",
     number: 3,
     art: {
-      backdrop:
-        'radial-gradient(70% 90% at 72% 110%, rgb(249 115 22 / 0.55), transparent 62%), radial-gradient(50% 70% at 72% 75%, rgb(245 158 11 / 0.35), transparent 60%), radial-gradient(70% 80% at 0% 0%, rgb(220 38 38 / 0.32), transparent 60%), radial-gradient(1.5px 1.5px at 22% 28%, #fde68a, transparent), radial-gradient(1px 1px at 40% 14%, #fbbf24, transparent), radial-gradient(1.5px 1.5px at 55% 36%, #f97316, transparent), radial-gradient(1px 1px at 12% 58%, #fde68a, transparent), linear-gradient(160deg, #140803, #0a0500 60%, #050200)',
-      // A placeholder: her icon's hearth, lit, until there's Lunaris art for her card.
-      figure: { src: '/tiles/hestia/figure.svg', pose: 'badge' },
+      // Her cabin on a snowy night, painted for the card.
+      backdrop: "url('/tiles/hestia/room.svg') center bottom / cover no-repeat #140803",
+      // The mantel is as tall as she is: only her side of the card breaks out.
+      figure: { src: '/tiles/hestia/figure.webp', pose: 'scene', breakFrom: '56%' },
       foil: 'etched',
+    },
+  },
+  {
+    id: 'nocturne',
+    name: 'Nocturne',
+    tagline: 'A holographic music player',
+    size: 'wide',
+    accent: '#8fe6ff',
+    // Its Hologram look: pale projector light, the blue of its room at dusk, and the orange spark.
+    palette: ['#8fe6ff', '#2f7fb8', '#ff9a5c'],
+    effect: 'hologram',
+    dataWarning:
+      "This includes Nocturne's library: your playlists, ratings and listening history. The music files themselves stay where they are.",
+    number: 4,
+    art: {
+      // Its Hologram look's room at dusk, painted for the card.
+      backdrop: "url('/tiles/nocturne/room.svg') center bottom / cover no-repeat #07141f",
+      figure: { src: '/tiles/nocturne/figure.webp', pose: 'scene' },
+      foil: 'projection',
     },
   },
 ]

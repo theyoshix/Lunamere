@@ -12,6 +12,7 @@ const VERSIONS: Record<string, string> = {
   inkwell: '2.0.0-alpha.2',
   'notepad-omega': '1.7.0',
   hestia: '0.9.2',
+  nocturne: '0.1.0',
 }
 const DOWNLOAD_MS = 4200
 const VERIFY_MS = 900

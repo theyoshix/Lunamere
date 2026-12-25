@@ -58,7 +58,8 @@ export function TileGrid({ packing }: { packing: Packing }) {
           style={{
             gridTemplateColumns: `repeat(${layout.columns}, ${layout.cell}px)`,
             gridAutoRows: `${layout.cell}px`,
-            gap: `${layout.gap}px`,
+            gap: `${layout.rowGap}px ${layout.gap}px`,
+            ['--row-gap' as string]: `${layout.rowGap}px`,
             ['--tile-radius-live' as string]: `${Math.round(Math.max(12, layout.cell * 0.13))}px`,
           }}
         >

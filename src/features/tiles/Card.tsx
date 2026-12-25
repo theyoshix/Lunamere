@@ -18,7 +18,7 @@
 // last saw it ("Updated"), and when you ask for its Details.
 import { motion, useAnimate, useMotionTemplate, useReducedMotionConfig, useTransform } from 'motion/react'
 import { Check, Download, LoaderCircle, Rocket, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { markSeen, seenVersion } from '@/features/apps/seenVersions'
 import { versionOf, type AppStatus } from '@/features/apps/status'
 import type { AppEntry } from './apps'
@@ -50,7 +50,7 @@ export function Card({
   status: AppStatus
   /** Show the back with the app's details, until this goes false. */
   details: boolean
-  /** Whether the figure may rise above the card: not when a card sits above. */
+  /** Whether there's open space above the card. With a card above, a figure has only the gap between them. */
   breakOut: boolean
 }) {
   const { rotateX, rotateY, x, y } = pointer
@@ -188,7 +188,9 @@ export function Card({
 
         {figure && !back && (
           <div className={styles.figureClip} data-pose={figure.pose} data-contained={breakOut ? undefined : true}>
-            <img className={styles.figure} src={figure.src} alt="" draggable={false} />
+            <div className={styles.figureStep} style={{ '--break-from': figure.breakFrom ?? '0%' } as CSSProperties}>
+              <img className={styles.figure} src={figure.src} alt="" draggable={false} />
+            </div>
           </div>
         )}
 

@@ -94,6 +94,20 @@ pub const CATALOG: &[CatalogEntry] = &[
             DataDir { base: Base::Local, name: "app.hestia.desktop", label: "This device's keys, message history and settings, plus its cache", has_content: true, legacy: false },
         ],
     },
+    CatalogEntry {
+        id: "nocturne",
+        product_name: "Nocturne",
+        manifest_url: "https://github.com/theyoshix/Nocturne/releases/latest/download/latest.json",
+        pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcxMUM4QjQ3QThGNkI4QkIKUldTN3VQYW9SNHNjY2VXZ2tXdmM0c0srSzVOL2VuZ0JKK0E5a3I4MVR2QnJ4VnR3eXdXMnZ5ekcK",
+        releases_page: "https://github.com/theyoshix/Nocturne/releases",
+        exe_name: "nocturne.exe",
+        data: &[
+            // library.db and the pictures (lib.rs, library.rs). The music
+            // itself is files you chose, and stays where it is.
+            DataDir { base: Base::Roaming, name: "app.nocturne.desktop", label: "Library, playlists, ratings, listening history, settings and pictures", has_content: true, legacy: false },
+            DataDir { base: Base::Local, name: "app.nocturne.desktop", label: "Its cache", has_content: false, legacy: false },
+        ],
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static CatalogEntry> {

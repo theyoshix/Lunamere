@@ -27,6 +27,8 @@ export const MAX_CELL = 420
 const GAP_RATIO = 0.1
 const MIN_GAP = 8
 const MAX_GAP = 22
+/** Rows sit further apart than columns: the figures' ears rise into the space. */
+const ROW_GAP = 2.2
 /** An extra row must make tiles at least this much bigger to be worth it. */
 const ROW_TOLERANCE = 0.1
 
@@ -47,7 +49,9 @@ export interface Placement {
 
 export interface BoardLayout {
   cell: number
+  /** Between columns. */
   gap: number
+  rowGap: number
   columns: number
   rows: number
   placements: Placement[]
@@ -56,6 +60,7 @@ export interface BoardLayout {
 }
 
 const gapFor = (cell: number) => Math.round(Math.min(MAX_GAP, Math.max(MIN_GAP, cell * GAP_RATIO)))
+const rowGapFor = (cell: number) => Math.round(gapFor(cell) * ROW_GAP)
 
 /** Packs the tiles into `columns`; returns each tile's place and the row count. */
 export function pack(sizes: TileSize[], columns: number, packing: Packing = 'fill'): { placements: Placement[]; rows: number } {
@@ -92,11 +97,10 @@ export function pack(sizes: TileSize[], columns: number, packing: Packing = 'fil
 
 /** The biggest cell for `columns` x `rows` inside width x height. */
 function cellFor(columns: number, rows: number, width: number, height: number) {
-  // Solve with an estimated gap, then once more with the gap that cell implies.
+  // Solve with estimated gaps, then once more with the gaps that cell implies.
   let cell = Math.min(width / columns, height / rows)
   for (let i = 0; i < 2; i++) {
-    const gap = gapFor(cell)
-    cell = Math.min((width - gap * (columns - 1)) / columns, (height - gap * (rows - 1)) / rows)
+    cell = Math.min((width - gapFor(cell) * (columns - 1)) / columns, (height - rowGapFor(cell) * (rows - 1)) / rows)
   }
   return cell
 }
@@ -104,22 +108,23 @@ function cellFor(columns: number, rows: number, width: number, height: number) {
 const usedColumns = (placements: Placement[]) => Math.max(1, ...placements.map((p) => p.col + p.w))
 
 /**
- * Whole pixels, and a gap that matches the final cell, without overflowing:
- * rounding the cell can change its gap, so shrink until both fit.
+ * Whole pixels, and gaps that match the final cell, without overflowing:
+ * rounding the cell can change its gaps, so shrink until both fit.
  */
 function settle(cell: number, columns: number, rows: number, width: number, height: number) {
   let c = Math.floor(cell)
-  let gap = gapFor(c)
-  while (c > MIN_CELL && (columns * c + (columns - 1) * gap > width || rows * c + (rows - 1) * gap > height)) {
+  while (
+    c > MIN_CELL &&
+    (columns * c + (columns - 1) * gapFor(c) > width || rows * c + (rows - 1) * rowGapFor(c) > height)
+  ) {
     c--
-    gap = gapFor(c)
   }
-  return { cell: c, gap }
+  return { cell: c, gap: gapFor(c), rowGap: rowGapFor(c) }
 }
 
 export function fitBoard(sizes: TileSize[], width: number, height: number, packing: Packing = 'ordered'): BoardLayout {
   if (!sizes.length || width <= 0 || height <= 0) {
-    return { cell: MIN_CELL, gap: gapFor(MIN_CELL), columns: 1, rows: 0, placements: [], scrolls: false }
+    return { cell: MIN_CELL, gap: gapFor(MIN_CELL), rowGap: rowGapFor(MIN_CELL), columns: 1, rows: 0, placements: [], scrolls: false }
   }
 
   const widest = Math.max(...sizes.map((s) => SPANS[s].w))
@@ -143,13 +148,13 @@ export function fitBoard(sizes: TileSize[], width: number, height: number, packi
     .sort((a, b) => a.packed.rows - b.packed.rows || b.cell - a.cell)[0]
 
   if (best.cell >= MIN_CELL) {
-    const { cell, gap } = settle(Math.min(best.cell, MAX_CELL), best.columns, best.packed.rows, width, height)
-    return { cell, gap, columns: best.columns, rows: best.packed.rows, placements: best.packed.placements, scrolls: false }
+    const { cell, gap, rowGap } = settle(Math.min(best.cell, MAX_CELL), best.columns, best.packed.rows, width, height)
+    return { cell, gap, rowGap, columns: best.columns, rows: best.packed.rows, placements: best.packed.placements, scrolls: false }
   }
 
   // Too many to fit: fix the cell at the minimum, fill the width, and scroll.
   const gap = gapFor(MIN_CELL)
   const columns = Math.max(widest, Math.floor((width + gap) / (MIN_CELL + gap)))
   const packed = pack(sizes, columns, packing)
-  return { cell: MIN_CELL, gap, columns: usedColumns(packed.placements), rows: packed.rows, placements: packed.placements, scrolls: true }
+  return { cell: MIN_CELL, gap, rowGap: rowGapFor(MIN_CELL), columns: usedColumns(packed.placements), rows: packed.rows, placements: packed.placements, scrolls: true }
 }
