@@ -91,6 +91,13 @@
   background-blend-mode: multiply;
   filter: brightness(0.9) saturate(1.4);
 }
+/* Hexagon rims, lit magenta and gold where the light falls and dark elsewhere. */
+.foil[data-foil='hex'] {
+  background-image:
+    radial-gradient(circle at var(--px) var(--py), #ffd564, #e879f9 28%, rgb(232 121 249 / 0.25) 62%),
+    linear-gradient(#e879f9, #e879f9);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='48.5' viewBox='0 0 28 48.5'%3E%3Cpath d='M14 0v8.1L0 16.2v16.2l14 8.1 14-8.1V16.2L14 8.1M14 40.4v8.1' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E");
+}
 /* A hologram: points of light on a grid, and scan bands that slide as the light moves. */
 .foil[data-foil='projection'] {
   background-image:

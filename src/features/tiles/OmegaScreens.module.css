@@ -1,0 +1,222 @@
+/*
+ * Sized in cqh, the card's height (Card.module.css makes it a container), so
+ * the screens zoom with the card. They sit between the figure and the text.
+ */
+.screens {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  perspective: 120cqh;
+  transform: translateZ(44px);
+  pointer-events: none;
+}
+.pane {
+  --glow: #e879f9;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--glow) 75%, white);
+  border-radius: 2cqh;
+  overflow: hidden;
+  background: linear-gradient(200deg, color-mix(in srgb, var(--glow) 20%, transparent), color-mix(in srgb, var(--glow) 7%, transparent) 60%);
+  box-shadow:
+    0 0 5cqh color-mix(in srgb, var(--glow) 40%, transparent),
+    inset 0 0 4cqh color-mix(in srgb, var(--glow) 18%, transparent);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  color: #f7eaff;
+}
+/* scaleX(-1): seen from behind. */
+.pane[data-pane='code'] {
+  left: 37%;
+  top: 28%;
+  width: 60cqh;
+  height: 50cqh;
+  transform: rotateY(20deg) scaleX(-1);
+}
+.pane[data-pane='sheet'] {
+  --glow: #f5b82e;
+  right: 5%;
+  top: 44%;
+  width: 44cqh;
+  height: 45cqh;
+  color: #fff3d2;
+  transform: rotateY(-24deg) scaleX(-1);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5cqh;
+  padding: 1cqh 2cqh;
+  background: color-mix(in srgb, var(--glow) 26%, transparent);
+  font-size: 2.8cqh;
+  line-height: 1.2;
+}
+.bar i {
+  width: 1.8cqh;
+  height: 1.8cqh;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 1.5cqh var(--glow);
+}
+
+/* --- Code --- */
+.code {
+  position: relative;
+  padding: 1.6cqh 2cqh;
+  font-size: 3cqh;
+  line-height: 1.42;
+  white-space: pre;
+  text-shadow: 0 0 1.2cqh color-mix(in srgb, var(--glow) 70%, transparent);
+}
+/*
+ * Each line is wiped and typed again in its turn, so the screen is never
+ * empty. The typed state comes last: that's where reduced motion stops.
+ */
+.line {
+  width: max-content;
+  animation: type 21s steps(30, end) infinite;
+  animation-delay: calc(var(--i) * 1.5s);
+}
+@keyframes type {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  7%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.line [data-kind='key'] {
+  color: #f59bff;
+}
+.line [data-kind='name'] {
+  color: #6be9ff;
+}
+.line [data-kind='string'] {
+  color: #ffd367;
+}
+.line [data-kind='note'] {
+  color: rgb(247 234 255 / 0.6);
+}
+.caret {
+  position: absolute;
+  left: 4.4cqh;
+  bottom: 1.8cqh;
+  width: 1.7cqh;
+  height: 3.6cqh;
+  background: #6be9ff;
+  animation: blink 1.1s steps(2, jump-none) infinite;
+}
+@keyframes blink {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- Spreadsheet: 4 columns, 7 rows --- */
+.sheet {
+  position: relative;
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  font-size: 2.8cqh;
+}
+.sheet span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 1cqh;
+  border: 0 solid color-mix(in srgb, var(--glow) 38%, transparent);
+  border-width: 0 1px 1px 0;
+}
+.sheet [data-edge] {
+  justify-content: flex-start;
+  background: color-mix(in srgb, var(--glow) 13%, transparent);
+}
+.sheet [data-sum] {
+  font-weight: 700;
+  color: #ffd367;
+}
+.sheet em {
+  font-style: normal;
+  animation: fill 19s ease-out infinite;
+  animation-delay: calc(var(--i) * 0.45s);
+}
+/* A cell clears, then its new value flares in and settles. */
+@keyframes fill {
+  0%,
+  2% {
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+    text-shadow: 0 0 1.5cqh #fff;
+  }
+  12%,
+  100% {
+    opacity: 1;
+    text-shadow: none;
+  }
+}
+/* The selected cell, hopping between numbers. */
+.selected {
+  position: absolute;
+  left: 25%;
+  top: calc(100% / 7);
+  width: 25%;
+  height: calc(100% / 7);
+  border: 2px solid #6be9ff;
+  box-shadow: 0 0 1.5cqh #22d3ee;
+  animation: hop 13s cubic-bezier(0.3, 0.9, 0.3, 1) infinite;
+}
+@keyframes hop {
+  0%,
+  18% {
+    transform: none;
+  }
+  21%,
+  38% {
+    transform: translate(100%, 100%);
+  }
+  41%,
+  58% {
+    transform: translate(100%, 200%);
+  }
+  61%,
+  78% {
+    transform: translate(200%, 400%);
+  }
+  81%,
+  97% {
+    transform: translate(0, 500%);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Square and tall cards: she's centred, so they flank her above the name. */
+@container card (aspect-ratio < 1.5) {
+  .pane[data-pane='code'] {
+    left: 3%;
+    top: 24%;
+    scale: 0.72;
+    transform-origin: 0 0;
+    translate: 43cqh 0;
+  }
+  .pane[data-pane='sheet'] {
+    top: 34%;
+    scale: 0.72;
+    transform-origin: 100% 0;
+    translate: -33cqh 0;
+  }
+}
+/* Small cards: nothing on them could be read. */
+@container card (max-height: 140px) {
+  .screens {
+    display: none;
+  }
+}

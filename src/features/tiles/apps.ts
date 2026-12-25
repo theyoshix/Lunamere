@@ -8,10 +8,11 @@ export type TileSize = 'small' | 'medium' | 'wide' | 'large'
 
 /**
  * The card's foil, the holographic layer over the backdrop.
- * holo: rainbow bands. galaxy: scattered glitter. etched: fine diagonal lines, lit like firelight.
+ * holo: rainbow bands. hex: hexagon rims, magenta and gold. galaxy: scattered
+ * glitter. etched: fine diagonal lines, lit like firelight.
  * projection: a grid of light points and scan bands, in the app's own colour.
  */
-export type Foil = 'holo' | 'galaxy' | 'etched' | 'projection'
+export type Foil = 'holo' | 'hex' | 'galaxy' | 'etched' | 'projection'
 
 export interface TileArt {
   /** CSS background behind everything: gradients, or url(...) for a painted backdrop. */
@@ -31,6 +32,8 @@ export interface TileArt {
      */
     breakFrom?: string
   }
+  /** Something that hangs in front of the figure, behind the text. */
+  front?: 'omegaScreens'
   foil: Foil
 }
 
@@ -87,10 +90,11 @@ export const APPS: AppEntry[] = [
     effect: 'hexShield',
     number: 2,
     art: {
-      backdrop:
-        'radial-gradient(80% 100% at 0% 0%, rgb(34 211 238 / 0.5), transparent 55%), radial-gradient(80% 100% at 100% 100%, rgb(232 121 249 / 0.5), transparent 55%), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 28px), repeating-linear-gradient(0deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 28px), linear-gradient(135deg, #0c0e14, #12151e)',
-      figure: { src: '/tiles/notepad-omega/figure.png', pose: 'badge' },
-      foil: 'holo',
+      // Its room at 2 a.m., painted for the card.
+      backdrop: "url('/tiles/notepad-omega/room.svg') center bottom / cover no-repeat #0b0812",
+      figure: { src: '/tiles/notepad-omega/figure.webp', pose: 'scene' },
+      front: 'omegaScreens',
+      foil: 'hex',
     },
   },
   {

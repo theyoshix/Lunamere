@@ -3,6 +3,7 @@
 //   frame    the inner border
 //   edge     a holographic rim
 //   figure   the cut-out character or emblem, which can break out above the card
+//   screens  see-through screens in front of the figure (Notepad Omega's)
 //   face     number, status, name, tagline (or, on the back, the app's details)
 //   glare    light that follows the pointer
 // The card tilts toward the pointer and its layers sit at different depths,
@@ -23,6 +24,7 @@ import { markSeen, seenVersion } from '@/features/apps/seenVersions'
 import { versionOf, type AppStatus } from '@/features/apps/status'
 import type { AppEntry } from './apps'
 import styles from './Card.module.css'
+import { OmegaScreens } from './OmegaScreens'
 import type { CardPointer } from './useCardPointer'
 
 /** What the back of the card shows. */
@@ -193,6 +195,8 @@ export function Card({
             </div>
           </div>
         )}
+
+        {app.art.front === 'omegaScreens' && !back && <OmegaScreens />}
 
         {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} hasFigure={!!figure} />}
 
