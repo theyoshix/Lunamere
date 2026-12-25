@@ -1,6 +1,6 @@
 [package]
 name = "lunamere"
-version = "0.1.4"
+version = "0.1.5"
 description = "A launcher and installer for my apps"
 edition = "2024"
 rust-version = "1.92"
