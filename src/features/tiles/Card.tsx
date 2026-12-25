@@ -24,6 +24,7 @@ import { markSeen, seenVersion } from '@/features/apps/seenVersions'
 import { versionOf, type AppStatus } from '@/features/apps/status'
 import type { AppEntry } from './apps'
 import styles from './Card.module.css'
+import { hasEgg, rollEgg } from './eggs'
 import { FairyLights, RisingInk } from './InkwellScene'
 import { OmegaScreens } from './OmegaScreens'
 import type { CardPointer } from './useCardPointer'
@@ -92,6 +93,8 @@ export function Card({
   /** What the back is showing, or null while the front is up. */
   const [shown, setShown] = useState<BackView | null>(null)
   const shownKey = useRef('front')
+  /** Which picture the front has: swapped, maybe, while the back is up (apps.ts, `egg`). */
+  const [egg, setEgg] = useState(() => hasEgg(app.id))
   const [news, setNews] = useState<BackView | null>(null)
   const newsTimer = useRef(0)
   useEffect(() => () => window.clearTimeout(newsTimer.current), [])
@@ -141,6 +144,8 @@ export function Card({
 
   // Turn the card to whatever it should show: Details while asked for, news
   // while there is some, otherwise its front.
+  const { figure } = app.art
+  const eggSrc = figure?.egg
   const wanted = details ? DETAILS : news
   const wantedKey = viewKey(wanted)
   const wantedRef = useRef(wanted)
@@ -149,9 +154,17 @@ export function Card({
     const el = flipper.current
     let cancelled = false
     const target = wantedRef.current
+    const show = () => {
+      setShown(target)
+      if (target && eggSrc) {
+        setEgg(rollEgg(app.id))
+        // Fetched now, so it's ready when the card turns back.
+        new Image().src = eggSrc
+      }
+    }
     void (async () => {
       if (!el || reduced) {
-        setShown(target)
+        show()
         shownKey.current = wantedKey
         return
       }
@@ -162,16 +175,15 @@ export function Card({
       }
       await animate(el, { rotateY: 90 }, { duration: 0.22, ease: 'easeIn' })
       if (cancelled) return
-      setShown(target)
+      show()
       shownKey.current = wantedKey
       await animate(el, { rotateY: [-90, 0] }, { duration: 0.34, ease: [0.2, 0.9, 0.3, 1.15] })
     })()
     return () => {
       cancelled = true
     }
-  }, [wantedKey, reduced, animate])
+  }, [wantedKey, reduced, animate, eggSrc, app.id])
 
-  const { figure } = app.art
   const back = shown !== null
 
   return (
@@ -193,7 +205,7 @@ export function Card({
         {figure && !back && (
           <div className={styles.figureClip} data-pose={figure.pose} data-contained={breakOut ? undefined : true}>
             <div className={styles.figureStep} style={{ '--break-from': figure.breakFrom ?? '0%' } as CSSProperties}>
-              <img className={styles.figure} src={figure.src} alt="" draggable={false} />
+              <img className={styles.figure} src={egg && figure.egg ? figure.egg : figure.src} alt="" draggable={false} />
             </div>
           </div>
         )}

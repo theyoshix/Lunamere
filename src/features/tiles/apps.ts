@@ -22,6 +22,12 @@ export interface TileArt {
   figure?: {
     src: string
     /**
+     * An easter egg: the same picture with a difference, cut to the same size.
+     * Each time the card turns over, there's an even chance she's changed by
+     * the time it turns back, and she stays that way until another turn (eggs.ts).
+     */
+    egg?: string
+    /**
      * full: a full-body figure, anchored bottom-right, whose head breaks out
      * above the card's top edge. badge: a centred emblem, kept inside the card.
      * scene: a figure with her surroundings, wider than tall, filling the card.
@@ -78,7 +84,8 @@ export const APPS: AppEntry[] = [
     art: {
       // Her blanket fort, painted for the card.
       backdrop: "url('/tiles/inkwell/room.svg') center bottom / cover no-repeat #170d24",
-      figure: { src: '/tiles/inkwell/figure.webp', pose: 'scene' },
+      // The egg: she's kicked her socks off, and they're on the bed.
+      figure: { src: '/tiles/inkwell/figure.webp', egg: '/tiles/inkwell/figure-bare.webp', pose: 'scene' },
       lights: 'fairyLights',
       front: 'risingInk',
       foil: 'stardust',
