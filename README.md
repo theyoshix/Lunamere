@@ -1,2 +1,88 @@
-# Lunamere
-Lunaris Launcher
+<p align="center"><img src="src-tauri/icons/128x128.png" alt="Lunamere's logo: a crescent moon with cat ears" width="96"></p>
+
+<h1 align="center">Lunamere</h1>
+
+<p align="center">One home for all of my apps: install them, open them, and meet Lunaris on every card.</p>
+
+<p align="center">
+  <a href="https://github.com/theyoshix/Lunamere/releases/latest"><b>Download for Windows</b></a>
+</p>
+
+<p align="center"><img src="docs/board.webp" alt="Lunamere's board: four illustrated cards for Inkwell, Notepad Omega, Hestia and Nocturne, with Lunaris the catgirl on each" width="960"></p>
+
+Every app I make gets a card, and every card is a little scene. Lights twinkle, ink turns into
+dragons, and the whole room changes color to match the app you're pointing at.
+
+## The apps
+
+<table>
+  <tr>
+    <td width="340" align="center"><img src="docs/inkwell.webp" alt="Lunaris in plaid pajamas, writing in a big book on her bed" width="320"></td>
+    <td>
+      <h3>Inkwell</h3>
+      <p>A writing app for novelists: chapters, a codex for your characters and places, a canvas to lay the story out, and Lunaris to help when you ask.</p>
+      <p><a href="https://github.com/theyoshix/Inkwell">Source</a> · <a href="https://github.com/theyoshix/Inkwell/releases">Releases</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/tiles/notepad-omega/figure.webp" alt="Lunaris cross-legged on an office chair in a black hoodie" width="250"></td>
+    <td>
+      <h3>Notepad Omega</h3>
+      <p>A cyberpunk code editor with language support, Git, a terminal and an AI copilot built in.</p>
+      <p><a href="https://github.com/theyoshix/notepad-omega-releases/releases">Releases</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/tiles/hestia/figure.webp" alt="Lunaris by a stone fireplace, reading a message on her phone" width="320"></td>
+    <td>
+      <h3>Hestia</h3>
+      <p>Private group chat, voice and video, end-to-end encrypted and self-hosted. Not even the person running the server can read what you say.</p>
+      <p><a href="https://github.com/theyoshix/hestia-releases/releases">Releases</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><img src="public/tiles/nocturne/figure.webp" alt="Lunaris at her desk with earphones in, building a model robot" width="300"></td>
+    <td>
+      <h3>Nocturne</h3>
+      <p>A holographic music player: gapless, nearly every format, panes you arrange yourself, and every color yours to change.</p>
+      <p><a href="https://github.com/theyoshix/Nocturne">Source</a> · <a href="https://github.com/theyoshix/Nocturne/releases">Releases</a></p>
+    </td>
+  </tr>
+</table>
+
+## What Lunamere does
+
+- **Installs your apps.** Click a card, and it gets that app from its own GitHub releases and checks the signature before running anything.
+- **Opens your apps,** or switches to one that's already running.
+- **Uninstalls cleanly.** You see what data an app keeps on your PC, and you choose whether it goes too.
+- **Stays out of the way.** The apps update themselves. Lunamere only updates itself, and only when you click.
+- **Calms down if you ask.** Reduced motion is in the settings, or it can follow Windows.
+
+Lunaris has been known to change when you're not looking. Try turning a card over.
+
+## Install
+
+Download `Lunamere_…_x64-setup.exe` from the [latest release](https://github.com/theyoshix/Lunamere/releases/latest)
+and run it. It installs for you only, so it doesn't ask for administrator rights.
+
+It isn't code-signed, so Windows SmartScreen may warn you the first time: choose **More info**, then **Run anyway**.
+
+## Build
+
+Lunamere is made with [Tauri 2](https://tauri.app/), Rust, React and TypeScript. You need Node 22, Rust and Tauri's
+[Windows requirements](https://tauri.app/start/prerequisites/).
+
+```bash
+npm install
+npm run dev           # in a browser: installs and launches are simulated
+npm run tauri dev     # the real app
+npm run tauri build   # make the installer
+```
+
+Each card is described in [`src/features/tiles/apps.ts`](src/features/tiles/apps.ts), and its art is in
+[`public/tiles/`](public/tiles).
+
+## License
+
+[MIT](LICENSE) for the code. Lunaris isn't included in that: she's the mascot of all my apps, and her name, her
+character and every picture of her are © 2026 theyoshix, all rights reserved.
