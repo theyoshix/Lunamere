@@ -319,6 +319,8 @@
    outlined echo above it. */
 .name {
   position: relative;
+  /* A line per word: on one line, a long name runs into the figure. */
+  width: min-content;
   font-family: var(--font-display);
   font-size: clamp(16px, 15cqmin, 84px);
   font-weight: 700;
@@ -405,12 +407,16 @@
   .face[data-has-figure] .meta {
     right: clamp(10px, 7cqmin, 40px);
   }
+  .name {
+    width: auto;
+  }
   .face[data-has-figure]::before {
     background: linear-gradient(to top, rgb(4 2 10 / 0.9), rgb(4 2 10 / 0.5) 40%, transparent 62%);
   }
 }
 @container (max-height: 140px) {
   .name {
+    width: auto;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
