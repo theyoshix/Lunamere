@@ -1,0 +1,137 @@
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 12px -8px;
+  padding: 5px 10px 5px 8px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 13px;
+  transition: background var(--dur-fast), color var(--dur-fast);
+}
+.back:hover {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.search {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  user-select: text;
+  transition: border-color var(--dur-fast);
+}
+.search::placeholder {
+  color: var(--text-muted);
+}
+.search:hover {
+  border-color: var(--border-bright);
+}
+/* The list scrolls by itself, so the title and search stay put. The height is
+   fixed, so searching doesn't resize the dialog. */
+.list {
+  height: clamp(200px, calc(100vh - 360px), 480px);
+  margin-top: 14px;
+  padding-right: 6px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.note {
+  margin: 20px 0;
+  color: var(--text-muted);
+  text-align: center;
+}
+.group {
+  margin: 0 0 6px;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.group span {
+  color: var(--text-muted);
+}
+section + section .group {
+  margin-top: 20px;
+}
+.item {
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.item[data-open] {
+  margin: 4px 0;
+  border-color: var(--border-bright);
+  background: var(--surface-1);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 9px;
+  text-align: left;
+  font-size: 14px;
+  transition: background var(--dur-fast);
+}
+.row:hover {
+  background: var(--accent-soft);
+}
+.row:focus-visible,
+.text:focus-visible {
+  outline-offset: -2px;
+}
+.chevron {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--dur-fast);
+}
+.item[data-open] .chevron {
+  transform: rotate(90deg);
+}
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.version {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.license {
+  max-width: 45%;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+.detail {
+  padding: 2px 12px 12px 35px;
+}
+.source {
+  margin: 0 0 8px;
+  color: var(--accent-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.text {
+  max-height: 240px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

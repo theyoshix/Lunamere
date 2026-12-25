@@ -1,6 +1,6 @@
 [package]
 name = "lunamere"
-version = "0.1.5"
+version = "0.1.6"
 description = "A launcher and installer for my apps"
 license-file = "../LICENSE"
 edition = "2024"

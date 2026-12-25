@@ -1,13 +1,14 @@
 {
   "name": "lunamere",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
-    "lint": "node scripts/check-chrome.mjs",
+    "lint": "node scripts/check-chrome.mjs && node scripts/licenses.mjs --check",
+    "licenses": "node scripts/licenses.mjs",
     "tauri": "tauri"
   },
   "dependencies": {

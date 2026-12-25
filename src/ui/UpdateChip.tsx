@@ -14,8 +14,10 @@ export function UpdateChip() {
   const [restarting, setRestarting] = useState(false)
 
   useEffect(() => {
-    void hubUpdate().then((u) => u && setUpdate(u), () => {})
+    // Listen first, then ask: an update can be ready as the page loads, and
+    // asking first could miss it in between.
     const unlisten = listen<HubUpdate>(HUB_UPDATE_READY, (e) => setUpdate(e.payload))
+    void unlisten.then(hubUpdate).then((u) => u && setUpdate(u), () => {})
     return () => void unlisten.then((f) => f())
   }, [])
 

@@ -139,6 +139,8 @@ pub fn run() {
                 }
                 let _ = window.hide();
             }
+            // Opened, restored, or back from the tray.
+            ("main", WindowEvent::Focused(true)) => hub_update::window_focused(),
             // Minimising and restoring arrive as resizes.
             ("main", WindowEvent::Resized(_)) => {
                 if let Some(w) = window.app_handle().get_webview_window("main") {
