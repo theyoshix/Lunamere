@@ -55,11 +55,17 @@ export function usePages(ref: RefObject<HTMLElement | null>, count: number, stri
       travel = 0
     }
 
+    // Its width decides where the last page is, so look again when that changes.
+    const sizes = new ResizeObserver(onEnd)
+    sizes.observe(el)
+    if (el.firstElementChild) sizes.observe(el.firstElementChild)
+
     onEnd()
     el.addEventListener('scroll', onScroll, { passive: true })
     el.addEventListener('scrollend', onEnd)
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => {
+      sizes.disconnect()
       el.removeEventListener('scroll', onScroll)
       el.removeEventListener('scrollend', onEnd)
       el.removeEventListener('wheel', onWheel)

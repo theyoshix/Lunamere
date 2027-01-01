@@ -8,10 +8,12 @@
   <a href="https://github.com/theyoshix/Lunamere/releases/latest"><b>Download for Windows</b></a>
 </p>
 
-<p align="center"><img src="docs/board.webp" alt="Lunamere's board: four illustrated cards for Inkwell, Tenelux, Hestia and Nocturne, with Lunaris the catgirl on each" width="960"></p>
+<p align="center"><img src="docs/board.webp" alt="Lunamere's board: four illustrated cards for Inkwell, Tenelux, Hestia and Nocturne, with Lunaris the catgirl on each, and a fifth peeking in from the next page" width="960"></p>
 
 Every app I make gets a card, and every card is a little scene. Lights twinkle, ink turns into
 dragons, and the whole room changes color to match the app you're pointing at.
+
+<p align="center"><img src="docs/vis-anima-open.webp" alt="The Vis Anima card opened into two: Lunaris by a pond with her rig drawn over her, and pixel Lunaris on panes of glass under the water" width="960"></p>
 
 ## The apps
 
@@ -61,7 +63,7 @@ dragons, and the whole room changes color to match the app you're pointing at.
     <td>
       <h3>Vis Anima Animation Studio</h3>
       <p>New outfits and frames for pixel sprites: paint them, turn the paintings into clean dots, and animate them.</p>
-      <p><i>Coming soon</i></p>
+      <p><a href="https://github.com/theyoshix/vis-anima-animation-studio">Source</a> · <a href="https://github.com/theyoshix/vis-anima-animation-studio/releases">Releases</a></p>
     </td>
   </tr>
 </table>
@@ -71,7 +73,7 @@ dragons, and the whole room changes color to match the app you're pointing at.
 - **Installs your apps.** Click a card, and it gets that app from its own GitHub releases and checks the signature before running anything.
 - **Opens your apps,** or switches to one that's already running.
 - **Uninstalls cleanly.** You see what data an app keeps on your PC, and you choose whether it goes too.
-- **Stays out of the way.** Most apps update themselves. Lunamere updates itself and Vis Anima, and only when you click.
+- **Stays out of the way.** Most apps update themselves. Lunamere updates itself and the two Vis Anima apps, and only when you click.
 - **Calms down if you ask.** Reduced motion is in the settings, or it can follow Windows.
 
 Lunaris has been known to change when you're not looking. Try turning a card over.

@@ -187,7 +187,6 @@ const TILES: BoardTile[] = [
     palette: ['#6f6bff', '#5cc3e6', '#ff9a55'],
     effect: 'pond',
     number: 5,
-    draft: true,
     partAt: 0.56,
     art: {
       backdrop: "url('/tiles/vis-anima/room.svg') center bottom / cover no-repeat #0b0a26",
@@ -225,7 +224,7 @@ const TILES: BoardTile[] = [
         effect: 'afterimage',
         number: 6,
         hubUpdates: true,
-        soon: true,
+        dataWarning: "Your characters, finished paintings and animations stay where they are. But this includes the list of paintings still being made, and without it any you've paid for won't arrive.",
         art: {
           backdrop: "url('/tiles/vis-anima-animation-studio/room.svg') center bottom / cover no-repeat #0b1038",
           front: 'pondGlass',

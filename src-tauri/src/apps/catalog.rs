@@ -152,9 +152,23 @@ pub const CATALOG: &[CatalogEntry] = &[
             DataDir { base: Base::Local, name: "dev.visanima.studio", label: "Copies of unsaved work, and its cache", has_content: true, legacy: false },
         ],
     },
-    // Vis Anima Animation Studio goes here once it has a public repo, a signed
-    // release and a key of its own. Until then its card says "Coming soon"
-    // (apps.ts: `soon`).
+    CatalogEntry {
+        id: "vis-anima-animation-studio",
+        product_name: "Vis Anima Animation Studio",
+        manifest_url: "https://github.com/theyoshix/vis-anima-animation-studio/releases/latest/download/latest.json",
+        pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVGQTJFODQ2Mzk5Q0I1QjcKUldTM3RadzVSdWlpWDBsMzhEaXVsdnpmRXl4bGttMEtTakMyT0l3bUdiNkxnNUdicndxYXF3bHIK",
+        releases_page: "https://github.com/theyoshix/vis-anima-animation-studio/releases",
+        exe_name: "vis-anima-animation-studio.exe",
+        updates: Updates::Hub,
+        formerly: None,
+        data: &[
+            // jobs.json is how paintings that are paid for and still being
+            // made get here (jobs.rs). Everything finished is in Pictures, or
+            // a folder you chose.
+            DataDir { base: Base::Roaming, name: "dev.visanima.animation", label: "Settings, and the list of paintings on their way", has_content: true, legacy: false },
+            DataDir { base: Base::Local, name: "dev.visanima.animation", label: "Its cache", has_content: false, legacy: false },
+        ],
+    },
 ];
 
 pub fn find(id: &str) -> Option<&'static CatalogEntry> {

@@ -35,6 +35,10 @@ export function TileGrid({ packing }: { packing: Packing }) {
 
   const paged = layout.pages.length > 1
   const pageWidth = layout.columns * (layout.cell + layout.gap) - layout.gap
+  // Centres the page in view; its neighbours show at the window's edges. Set
+  // directly, not through a CSS variable: WebView2 applied that one late, and
+  // the board opened off to the left.
+  const pageSide = paged ? Math.max(0, Math.floor((area.width - pageWidth) / 2)) : undefined
   const pager = usePages(areaRef, layout.pages.length, pageWidth + layout.gap)
 
   // The family whose cards are out, over the board.
@@ -65,6 +69,8 @@ export function TileGrid({ packing }: { packing: Packing }) {
         className={styles.area}
         data-scrolls={layout.scrolls || undefined}
         data-paged={paged || undefined}
+        // Pages settle there too. The 40 is the area's own padding.
+        style={{ scrollPaddingInlineStart: pageSide === undefined ? undefined : 40 + pageSide }}
         // Tabbing to a card on another page turns to it. A click doesn't: that card is already in view.
         onFocus={(e) => {
           if (!paged || !e.target.matches(':focus-visible')) return
@@ -77,8 +83,7 @@ export function TileGrid({ packing }: { packing: Packing }) {
           className={styles.grid}
           style={{
             gridTemplateColumns: `repeat(${paged ? Math.max(...layout.placements.map((p) => p.col + p.w)) : layout.columns}, ${layout.cell}px)`,
-            // Centres the page in view; its neighbours show at the window's edges.
-            ['--page-side' as string]: paged ? `${Math.max(0, Math.floor((area.width - pageWidth) / 2))}px` : undefined,
+            paddingInline: pageSide,
             gridAutoRows: `${layout.cell}px`,
             gap: `${layout.rowGap}px ${layout.gap}px`,
             ['--row-gap' as string]: `${layout.rowGap}px`,

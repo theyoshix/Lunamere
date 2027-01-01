@@ -37,6 +37,10 @@ const mockData: Record<string, MockFolder[]> = {
   'vis-anima': [
     { path: 'C:\\Users\\you\\AppData\\Local\\dev.visanima.studio', label: 'Copies of unsaved work, and its cache', hasContent: true, legacy: false, mb: 64, cacheMb: 51 },
   ],
+  'vis-anima-animation-studio': [
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\dev.visanima.animation', label: 'Settings, and the list of paintings on their way', hasContent: true, legacy: false, mb: 0.1, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\dev.visanima.animation', label: 'Its cache', hasContent: false, legacy: false, mb: 58, cacheMb: 50 },
+  ],
   nocturne: [
     { path: 'C:\\Users\\you\\AppData\\Roaming\\app.nocturne.desktop', label: 'Library, playlists, ratings, listening history, settings and pictures', hasContent: true, legacy: false, mb: 148, cacheMb: 0 },
     { path: 'C:\\Users\\you\\AppData\\Local\\app.nocturne.desktop', label: 'Its cache', hasContent: false, legacy: false, mb: 96, cacheMb: 88 },
@@ -86,8 +90,8 @@ mockIPC(
         const name = APPS.find((x) => x.id === a.id)?.name ?? a.id
         // A short wait, as the real one fetches the release details.
         return new Promise((r) => setTimeout(r, 450)).then(() => ({
-          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : a.id === 'nocturne' || a.id === 'vis-anima' ? '0.1.0' : '2.0.0',
-          downloadBytes: a.id === 'inkwell' ? 18_300_000 : a.id === 'hestia' ? 25_063_596 : a.id === 'nocturne' ? 7_544_298 : 18_000_000,
+          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : a.id === 'nocturne' || String(a.id).startsWith('vis-anima') ? '0.1.0' : '2.0.0',
+          downloadBytes: a.id === 'inkwell' ? 18_300_000 : a.id === 'hestia' ? 25_063_596 : a.id === 'nocturne' ? 7_544_298 : a.id === 'vis-anima-animation-studio' ? 26_370_761 : 18_000_000,
           library,
           target: `${library}\\${name}`,
           isDefault: library === DEFAULT_LIBRARY,
