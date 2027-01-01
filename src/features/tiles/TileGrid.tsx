@@ -55,7 +55,7 @@ export function TileGrid({ packing }: { packing: Packing }) {
   }, [key])
 
   return (
-    <section className={styles.board} aria-label="Your apps">
+    <section className={styles.board} aria-label="Your apps" data-aside={family !== undefined || undefined}>
       {/* layoutScroll: gliding tiles are measured with the scroll taken into account. */}
       <motion.div
         ref={areaRef}

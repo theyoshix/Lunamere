@@ -2,7 +2,8 @@
 //   base     backdrop art, foil, install fill, scanlines (clipped to the card),
 //            with the inner border and the holographic rim on top
 //   figure   the cut-out character or emblem, which can break out above the card
-//   front    what hangs in front of the figure: Tenelux's screens, Inkwell's ink
+//   front    what hangs in front of the figure: Tenelux's screens, Inkwell's ink,
+//            the Vis Anima cards' water and glass
 //   face     status, name, tagline (or, on the back, the app's details), under
 //            light that follows the pointer
 // The GPU keeps each of these as a picture the size of the card, and at 4K
@@ -28,6 +29,7 @@ import type { CardLook } from './apps'
 import styles from './Card.module.css'
 import { hasEgg, rollEgg } from './eggs'
 import { FairyLights, RisingInk } from './InkwellScene'
+import { PondGlass, PondRig, PondWithBoth } from './PondScene'
 import { TeneluxScreens } from './TeneluxScreens'
 import type { CardPointer } from './useCardPointer'
 
@@ -225,8 +227,11 @@ export function Card({
 
         {app.art.front === 'teneluxScreens' && !back && <TeneluxScreens />}
         {app.art.front === 'risingInk' && !back && <RisingInk />}
+        {app.art.front === 'pondWithBoth' && !back && <PondWithBoth contained={!breakOut} />}
+        {app.art.front === 'pondRig' && !back && <PondRig contained={!breakOut} />}
+        {app.art.front === 'pondGlass' && !back && <PondGlass />}
 
-        {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} pills={pills} hasFigure={!!figure} />}
+        {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} pills={pills} hasFigure={!!figure || !!app.art.front} />}
       </div>
       {burst > 0 && <div key={burst} className={styles.ring} aria-hidden />}
     </motion.div>

@@ -3,7 +3,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 /** An app's own effect in the room, drawn on top of its colours. */
-export type RoomEffect = 'hexShield' | 'ink' | 'hearth' | 'hologram'
+export type RoomEffect = 'hexShield' | 'ink' | 'hearth' | 'hologram' | 'pond' | 'threads' | 'afterimage'
 
 export interface Ambient {
   palette: [string, string, string]

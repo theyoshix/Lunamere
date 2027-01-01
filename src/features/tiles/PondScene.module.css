@@ -1,0 +1,407 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  /* Open at the top, like the figures: the rig reaches her ears, the last pane breaks out. */
+  clip-path: inset(-40% 0 0 0 round 0 0 var(--r) var(--r));
+  pointer-events: none;
+}
+
+/* --- The pond --- */
+/* Her picture's own box, in every place the card puts it (Card.module.css, pose 'scene'). */
+.her {
+  position: absolute;
+  top: -14%;
+  right: -2%;
+  height: 115.5%;
+  aspect-ratio: 815 / 1080;
+  container-type: size;
+}
+.her[data-contained] {
+  height: calc(99.1% + var(--row-gap, 0px));
+  top: calc(2.4% - var(--row-gap, 0px));
+  right: 0;
+}
+/* Her feet and her lines move with her breathing: the same animation as .figure. */
+.breath {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  animation: her-breath 5.6s ease-in-out infinite;
+  animation-delay: calc(var(--seed, 1) * -1.9s);
+}
+@keyframes her-breath {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-1.1%) scale(1.012);
+  }
+}
+.rig,
+.foot,
+.cuffs {
+  position: absolute;
+}
+.rig {
+  inset: 0;
+  overflow: visible;
+}
+.line {
+  fill: none;
+  stroke: #a4ecff;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.line[data-glow] {
+  stroke: #5cd6ff;
+  stroke-width: 11;
+  opacity: 0.22;
+}
+.line:not([data-glow]) {
+  stroke-width: 2.6;
+  opacity: 0.85;
+}
+.joint {
+  fill: #fff;
+  stroke: #ff9a55;
+  stroke-width: 3.4;
+}
+
+/* One foot lifts and goes in, then the other. Each goes in at its `dip` (PondScene.tsx). */
+.foot {
+  animation: dip-far 8s ease-in-out infinite;
+}
+.foot[data-foot='near'] {
+  animation-name: dip-near;
+}
+.foot > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@keyframes dip-far {
+  0%,
+  6% {
+    transform: none;
+  }
+  21% {
+    transform: rotate(13deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.6);
+  }
+  28% {
+    transform: rotate(-4deg);
+  }
+  36% {
+    transform: rotate(1.5deg);
+  }
+  44%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes dip-near {
+  0%,
+  54% {
+    transform: none;
+  }
+  67% {
+    transform: rotate(8deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.7, 0.6);
+  }
+  74% {
+    transform: rotate(-3deg);
+  }
+  82% {
+    transform: rotate(1deg);
+  }
+  90%,
+  100% {
+    transform: none;
+  }
+}
+
+/* The water over her feet: thin at the surface, so her toes show through it. */
+.shallows {
+  position: absolute;
+  inset: 86.1% -2.5% 0 -25%;
+  background: linear-gradient(transparent, rgb(127 190 255 / 0.28) 16%, rgb(64 92 190 / 0.34) 45%, rgb(16 22 74 / 0.6));
+  mask: linear-gradient(90deg, transparent, #000 24%, #000 58%, transparent 80%);
+}
+/* A point on the water, and the rings around it. Lengths are her box's. */
+.rings {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+/* Only what's nearer than the ankle. */
+.rings[data-near] {
+  width: 60cqw;
+  height: 8cqw;
+  margin-left: -30cqw;
+  overflow: hidden;
+}
+.ring {
+  position: absolute;
+  left: -23cqw;
+  top: -4.6cqw;
+  width: 46cqw;
+  height: 9.2cqw;
+  border: max(1.5px, 0.5cqw) solid #d4f6ff;
+  box-shadow: 0 0 1.6cqw rgb(127 220 255 / 0.5), inset 0 0 1.6cqw rgb(127 220 255 / 0.4);
+  border-radius: 50%;
+  /* Without motion: three still rings. */
+  transform: scale(calc(0.34 + var(--i) * 0.24));
+  opacity: calc(0.6 - var(--i) * 0.17);
+  animation: ring 8s linear var(--at) infinite;
+}
+.rings[data-near] .ring {
+  left: 7cqw;
+}
+@keyframes ring {
+  0% {
+    transform: scale(0.22);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  3% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 0.6;
+  }
+  44%,
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.wisp {
+  position: absolute;
+  left: -2.5%;
+  top: 60%;
+  width: 14.6%;
+  filter: drop-shadow(0 0 1.8cqw #e8fbff) drop-shadow(0 0 5.6cqw #59cfff);
+  animation: hover 7s ease-in-out infinite;
+}
+@keyframes hover {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(-9%, -14%) rotate(-5deg);
+  }
+  55% {
+    transform: translate(5%, -22%) rotate(3deg);
+  }
+  80% {
+    transform: translate(10%, -6%) rotate(5deg);
+  }
+}
+
+/* Her other self, in the water: no edges, just her, going deeper. */
+.under {
+  position: absolute;
+  right: 66cqh;
+  top: 56cqh;
+  width: 72cqh;
+  height: 44cqh;
+  /* Fades downward, and at the side before her tail, which would run into the text. */
+  mask:
+    linear-gradient(#000 52%, rgb(0 0 0 / 0.35) 88%, transparent),
+    linear-gradient(90deg, transparent 6%, #000 19%);
+  mask-composite: intersect;
+}
+.reflection {
+  position: absolute;
+  right: 0;
+  top: 5cqh;
+  width: 74cqh;
+  image-rendering: pixelated;
+  /* She faces her painted self, and tips her head back to look up at her. */
+  transform: scaleX(-1) rotate(10deg);
+  transform-origin: 42% 24%;
+  filter: brightness(1.75) drop-shadow(0 0 2.6cqh rgb(110 205 255 / 0.7));
+}
+
+/* --- Under the pond: the Animation Studio's glass --- */
+.panes {
+  position: absolute;
+  right: 3cqh;
+  top: -9cqh;
+  width: 122cqh;
+  height: 106cqh;
+  perspective: 300cqh;
+}
+.pane {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid rgb(190 240 255 / 0.75);
+  background: linear-gradient(165deg, rgb(150 228 255 / 0.42), rgb(110 190 255 / 0.2) 80%);
+  box-shadow: 0 0 6cqh rgb(90 200 255 / 0.35);
+  transform: rotateY(24deg);
+  transform-origin: 100% 50%;
+  /* They come out of one another as the card arrives, then hang in the water. */
+  animation:
+    slide-out 950ms cubic-bezier(0.2, 0.85, 0.25, 1) calc(420ms + var(--i) * 90ms) backwards,
+    hang 7s ease-in-out calc(1500ms + var(--i) * 700ms) infinite;
+}
+@keyframes slide-out {
+  from {
+    translate: var(--from, 0) 0;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes hang {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 1.4cqh;
+  }
+}
+.pane img {
+  position: absolute;
+  left: 8%;
+  bottom: 3%;
+  width: 90%;
+}
+.dots {
+  image-rendering: pixelated;
+}
+.pane[data-pane='frame'] {
+  --from: 48cqh;
+  left: 0;
+  top: 33cqh;
+  width: 54cqh;
+  height: 72cqh;
+}
+.pane[data-pane='painting'] {
+  --from: 24cqh;
+  left: 27cqh;
+  top: 19cqh;
+  width: 62cqh;
+  height: 85cqh;
+}
+.pane[data-pane='dots'] {
+  left: 55cqh;
+  top: 0;
+  width: 69cqh;
+  height: 103cqh;
+}
+.label {
+  position: absolute;
+  left: 2cqh;
+  top: 2cqh;
+  padding: 0.6cqh 1.6cqh;
+  background: rgb(9 30 48 / 0.85);
+  color: #dff6ff;
+  font-family: var(--font-display);
+  font-size: max(7px, 4cqh);
+  font-weight: 700;
+  line-height: 1.2;
+}
+/* The wisp, a frame at a time, its last places still fading: there and back. */
+.steps {
+  position: absolute;
+  left: 9cqh;
+  top: 13cqh;
+}
+.steps img {
+  position: absolute;
+  width: 17cqh;
+  image-rendering: pixelated;
+  animation: step-2 2.4s step-end infinite;
+}
+.steps [data-step='0'] {
+  left: 0;
+  top: 5cqh;
+  opacity: 0.16;
+  animation-name: step-0;
+}
+.steps [data-step='1'] {
+  left: 15cqh;
+  top: 0;
+  opacity: 0.34;
+  animation-name: step-1;
+}
+.steps [data-step='2'] {
+  left: 30cqh;
+  top: 3cqh;
+}
+@keyframes step-0 {
+  0% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.34;
+  }
+  50% {
+    opacity: 0.16;
+  }
+  75% {
+    opacity: 0.08;
+  }
+}
+@keyframes step-1 {
+  0% {
+    opacity: 0.34;
+  }
+  25% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.34;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+@keyframes step-2 {
+  0% {
+    opacity: 0.16;
+  }
+  25% {
+    opacity: 0.08;
+  }
+  50% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.34;
+  }
+}
+
+/* Square and tall cards centre her, and there's no room beside her. */
+@container card (aspect-ratio < 1.5) {
+  .her,
+  .her[data-contained] {
+    height: 84%;
+    top: 7%;
+    right: 50%;
+    translate: 42% 0;
+  }
+  .under,
+  .panes,
+  .steps {
+    display: none;
+  }
+}
+@container card (max-height: 140px) {
+  .under,
+  .panes,
+  .steps {
+    display: none;
+  }
+}

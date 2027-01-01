@@ -5,6 +5,15 @@
   height: 100%;
 }
 
+/* While a family's cards are out, the board steps back. It's the board that
+   dims, not the whole window, so the room's light behind it still shows. */
+.board > :not([role='dialog']) {
+  transition: opacity 300ms var(--ease-out);
+}
+.board[data-aside] > :not([role='dialog']) {
+  opacity: 0.2;
+}
+
 /* The space the tiles are fitted into (layout.ts measures it, inside the
    padding). It scrolls, so the padding is here: nothing gets cut off in it. */
 .area {
@@ -63,20 +72,40 @@
   isolation: isolate;
 }
 .cell {
-  transition: translate var(--dur) var(--ease-out), filter var(--dur);
+  transition: translate var(--dur) var(--ease-out);
+}
+/* The light under a lifted card. It's drawn once and fades: as a filter on the
+   card, the whole card was redrawn for every step of it, and in a 4K window
+   the light came in late, all at once. */
+.cell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--tile-radius-live, var(--tile-radius));
+  box-shadow: 0 18px 46px color-mix(in srgb, var(--tile-accent) 42%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) var(--ease-out);
 }
 .cell:hover,
 .cell:focus-within {
   translate: 0 var(--tile-hover-lift);
   z-index: 2;
-  filter: drop-shadow(0 18px 30px color-mix(in srgb, var(--tile-accent) 32%, transparent));
+}
+.cell:hover::before,
+.cell:focus-within::before {
+  opacity: 1;
 }
 .tile:focus-visible {
   outline-offset: 4px;
 }
 .cell[data-launching] {
   z-index: 3;
-  filter: drop-shadow(0 24px 48px color-mix(in srgb, var(--tile-accent) 60%, transparent));
+}
+.cell[data-launching]::before {
+  opacity: 1;
+  box-shadow: 0 24px 72px color-mix(in srgb, var(--tile-accent) 75%, transparent);
 }
 
 /* Stops a download, top-right of the card, above its art. */

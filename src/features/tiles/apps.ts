@@ -40,7 +40,7 @@ export interface TileArt {
     breakFrom?: string
   }
   /** Something that hangs in front of the figure, behind the text. */
-  front?: 'teneluxScreens' | 'risingInk'
+  front?: 'teneluxScreens' | 'risingInk' | 'pondWithBoth' | 'pondRig' | 'pondGlass'
   /** Lights that twinkle on the backdrop, behind the figure. */
   lights?: 'fairyLights'
   foil: Foil
@@ -83,6 +83,12 @@ export interface AppEntry extends CardLook {
 /** One card that stands for several apps of one name. Clicking it deals theirs out (Family.tsx). */
 export interface Family extends CardLook {
   apps: AppEntry[]
+  /**
+   * For two apps whose art is one place, seen from above and below a line: how
+   * far down the card the line is. The card parts there as it opens, the first
+   * app's from above it and the second's from below. Omit to deal them as a deck.
+   */
+  partAt?: number
   /** Still being made: only on the board in development. */
   draft?: boolean
 }
@@ -170,20 +176,24 @@ const TILES: BoardTile[] = [
     },
   },
   {
-    // Two apps under one name. Everything here but the names is a stand-in
-    // until their art and effects are made: their icons over plain colours.
+    // Two apps under one name, and one pond (PondScene.tsx): Lunaris at its
+    // edge, painted, and her pixel self under the surface.
     id: 'vis-anima-family',
     name: 'Vis Anima',
-    tagline: 'Two apps that bring characters to life',
+    tagline: 'Bring characters to life',
     size: 'wide',
-    accent: '#5cc3e6',
-    palette: ['#5cc3e6', '#1c6484', '#ff9a55'],
+    accent: '#8f8bff',
+    // The pond at night, the wisp, and the lantern.
+    palette: ['#6f6bff', '#5cc3e6', '#ff9a55'],
+    effect: 'pond',
     number: 5,
     draft: true,
+    partAt: 0.56,
     art: {
-      backdrop: 'radial-gradient(70% 110% at 76% 40%, #1c6484, transparent 70%), radial-gradient(60% 90% at 20% 110%, #7a3d1c, transparent 70%), #061723',
-      figure: { src: '/tiles/vis-anima/wisp.svg', pose: 'badge' },
-      foil: 'galaxy',
+      backdrop: "url('/tiles/vis-anima/room.svg') center bottom / cover no-repeat #0b0a26",
+      figure: { src: '/tiles/vis-anima/figure.webp', pose: 'scene' },
+      front: 'pondWithBoth',
+      foil: 'stardust',
     },
     apps: [
       {
@@ -193,13 +203,15 @@ const TILES: BoardTile[] = [
         size: 'wide',
         accent: '#5cc3e6',
         palette: ['#5cc3e6', '#1c6484', '#a4ecff'],
+        effect: 'threads',
         number: 5,
         hubUpdates: true,
         dataWarning: "This includes Vis Anima's copies of unsaved work. Models you've saved as files stay where they are.",
         art: {
-          backdrop: 'radial-gradient(70% 110% at 76% 40%, #1c6484, transparent 70%), #061723',
-          figure: { src: '/tiles/vis-anima/wisp.svg', pose: 'badge' },
-          foil: 'projection',
+          backdrop: "url('/tiles/vis-anima/room.svg') center bottom / cover no-repeat #0b0a26",
+          figure: { src: '/tiles/vis-anima/figure.webp', pose: 'scene' },
+          front: 'pondRig',
+          foil: 'stardust',
         },
       },
       {
@@ -210,13 +222,14 @@ const TILES: BoardTile[] = [
         size: 'wide',
         accent: '#ff9a55',
         palette: ['#ff9a55', '#5cc3e6', '#c41f35'],
+        effect: 'afterimage',
         number: 6,
         hubUpdates: true,
         soon: true,
         art: {
-          backdrop: 'radial-gradient(70% 110% at 76% 40%, #8a4a22, transparent 70%), #1a0d08',
-          figure: { src: '/tiles/vis-anima-animation-studio/wisp.svg', pose: 'badge' },
-          foil: 'holo',
+          backdrop: "url('/tiles/vis-anima-animation-studio/room.svg') center bottom / cover no-repeat #0b1038",
+          front: 'pondGlass',
+          foil: 'stardust',
         },
       },
     ],

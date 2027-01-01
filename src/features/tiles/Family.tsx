@@ -4,9 +4,11 @@
 // like a small deck, and glide to the middle of the window at the size every
 // card on the board has. Putting them away plays it backwards. The cards that
 // come out are ordinary ones (Tile.tsx), with their own clicks and menus.
+// A family with a `partAt` line comes apart there instead: a ring spreads
+// along it, and each half opens into a card.
 //
 // Under reduced motion they fade in place instead of travelling.
-import { animate, motion, useIsPresent, usePresence, useReducedMotionConfig } from 'motion/react'
+import { animate, motion, useIsPresent, usePresence, useReducedMotionConfig, type Easing } from 'motion/react'
 import { X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import { dimRoom, lightRoom, useRoomBase } from '@/features/ambient/ambient'
@@ -25,6 +27,9 @@ const FAN = 7
 const STAGGER = 0.07
 /** How long the cards take to go back in. */
 const AWAY = 0.34
+/** Seconds for a card to part along its line and both halves to arrive, and how much of that is the parting. */
+const PART = 0.92
+const PARTING = 0.15
 
 const NOT_INSTALLED: AppStatus = { kind: 'notInstalled' }
 const cardOf = (family: Family) => document.querySelector<HTMLElement>(`[data-app="${CSS.escape(family.id)}"]`)
@@ -124,6 +129,7 @@ export function FamilySpread({ family, cell, gap, rowGap, onClose }: SpreadProps
   const present = useIsPresent()
   const { w, h } = SPANS[family.size]
   const size = { width: w * cell + (w - 1) * gap, height: h * cell + (h - 1) * rowGap }
+  const parts = family.partAt !== undefined && family.apps.length === 2
 
   // Keys go to the cards while they're out, and back to the family's after.
   // To the whole spread, not its first card: that would light one up unasked.
@@ -160,10 +166,11 @@ export function FamilySpread({ family, cell, gap, rowGap, onClose }: SpreadProps
       }}
       // Anywhere but a card or a button.
       onClick={(e) => {
-        if (!(e.target as Element).closest('button')) onClose()
+        // Not while they're on their way: that's the second half of a double click.
+        if (!(e.target as Element).closest('button') && !root.current?.querySelector('[data-moving]')) onClose()
       }}
     >
-      <motion.div className={styles.scrim} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} />
+      {parts && <WaterRing family={family} />}
       <motion.header
         className={styles.heading}
         initial={{ opacity: 0, y: -14 }}
@@ -184,6 +191,28 @@ export function FamilySpread({ family, cell, gap, rowGap, onClose }: SpreadProps
           </Dealt>
         ))}
       </div>
+    </div>
+  )
+}
+
+/** Rings spreading over the water from the line the card parts on. */
+function WaterRing({ family }: { family: Family }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const reduced = useReducedMotionConfig() ?? false
+  useLayoutEffect(() => {
+    const el = ref.current
+    const from = cardOf(family)?.parentElement?.getBoundingClientRect()
+    if (!el || !from) return
+    const page = el.offsetParent?.getBoundingClientRect()
+    el.style.left = `${from.left + from.width / 2 - (page?.left ?? 0)}px`
+    el.style.top = `${from.top + from.height * (family.partAt ?? 0.5) - (page?.top ?? 0)}px`
+  }, [family])
+  if (reduced) return null
+  return (
+    <div ref={ref} className={styles.water} aria-hidden>
+      {[0, 1, 2].map((i) => (
+        <span key={i} style={{ ['--i' as string]: i }} />
+      ))}
     </div>
   )
 }
@@ -215,6 +244,12 @@ function Dealt({ family, index, count, size, children }: DealtProps) {
     }
   }
   const tilt = (index - (count - 1) / 2) * FAN
+  // Its half of a card that parts, as what's cut off each side. Open leaves
+  // room for what breaks out of the top, and for its shadow.
+  const line = count === 2 ? family.partAt : undefined
+  const open = 'inset(-40% -12% -25% -12%)'
+  const half =
+    line === undefined ? '' : index === 0 ? `inset(-40% 0% ${(100 - line * 100).toFixed(1)}% 0%)` : `inset(${(line * 100).toFixed(1)}% 0% 0% 0%)`
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -225,6 +260,25 @@ function Dealt({ family, index, count, size, children }: DealtProps) {
       return () => fade.stop()
     }
     const { x, y } = deck()
+    // Until it lands, it ignores the pointer: passing under it, each card would light the room in turn.
+    const arrived = () => delete el.dataset.moving
+    el.dataset.moving = ''
+    if (present && half) {
+      // The halves ease off each other, then open out on the way to their places.
+      const apart = (index === 0 ? -1 : 1) * 20
+      el.style.opacity = '1'
+      const ease: [Easing, Easing] = ['easeOut', [0.55, 0, 0.12, 1]]
+      const out = animate(
+        el,
+        { x: [x, x, 0], y: [y, y + apart, 0], clipPath: [half, half, open] },
+        { duration: PART, times: [0, PARTING, 1], ease },
+      )
+      void out.then(() => {
+        el.style.clipPath = ''
+        arrived()
+      })
+      return () => out.stop()
+    }
     if (present) {
       const delay = index * STAGGER
       const out = animate(
@@ -236,7 +290,17 @@ function Dealt({ family, index, count, size, children }: DealtProps) {
           opacity: { duration: 0.14, delay },
         },
       )
+      void out.then(arrived)
       return () => out.stop()
+    }
+    if (half) {
+      const shut = animate(
+        el,
+        { x, y, clipPath: [open, half], opacity: [1, 1, 0] },
+        { default: { duration: AWAY + 0.08, ease: [0.5, 0, 0.2, 1] }, opacity: { duration: AWAY + 0.2, times: [0, 0.8, 1] } },
+      )
+      void shut.then(() => gone?.())
+      return () => shut.stop()
     }
     // The last one out is the first one back.
     const delay = (count - 1 - index) * (STAGGER / 2)
