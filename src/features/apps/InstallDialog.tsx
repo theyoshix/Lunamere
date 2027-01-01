@@ -114,7 +114,9 @@ export function InstallDialog() {
                   </button>
                 )}
               </div>
-              <p className={styles.note}>Its own updates install here too.</p>
+              <p className={styles.note}>
+                {app.hubUpdates ? 'Its updates come through Lunamere, and install here too.' : 'Its own updates install here too.'}
+              </p>
 
               <Toggle
                 label="Shortcuts"

@@ -1,0 +1,120 @@
+/* --- On the board --- */
+
+/* While its cards are out, it's gone from the board: it turned into them. It
+   comes back as they arrive. */
+.family.family {
+  transition: translate var(--dur) var(--ease-out), filter var(--dur), opacity 160ms var(--ease-out) 200ms;
+}
+.family.family[data-open] {
+  opacity: 0;
+  transition-delay: 0s;
+}
+/* The cards underneath: a rim of each, fanned out behind the top one. They
+   spread a little further when you point at it. */
+.under {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--tile-radius-live, var(--tile-radius));
+  border: 1.5px solid color-mix(in srgb, var(--under) 70%, transparent);
+  background: color-mix(in srgb, var(--under) 20%, #07040d);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+  transform-origin: 0% 100%;
+  rotate: calc(var(--n) * 1.1deg);
+  transition: rotate 380ms var(--ease-out);
+}
+.family:hover .under,
+.family:focus-within .under {
+  rotate: calc(var(--n) * 2.4deg);
+}
+.pills {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(3px, 1.6cqmin, 8px);
+  margin-bottom: 1.5cqmin;
+}
+.member {
+  display: inline-flex;
+}
+.member > * {
+  margin-bottom: 0;
+  font-size: clamp(8px, 3.9cqmin, 12px);
+  letter-spacing: 0.06em;
+}
+
+/* --- Out over the board --- */
+.spread {
+  position: fixed;
+  inset: var(--titlebar-height) 0 0 0;
+  /* Over the board, under launches (400) and dialogs (500). */
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Centred, but never cut off at the top when it has to scroll. */
+  justify-content: safe center;
+  gap: clamp(48px, 10vh, 110px);
+  padding: 32px 40px;
+  overflow: hidden auto;
+  outline: none;
+}
+.spread[data-leaving] {
+  pointer-events: none;
+}
+.scrim {
+  position: fixed;
+  inset: var(--titlebar-height) 0 0 0;
+  /* Light enough that the room's colours show through. No backdrop blur: see Modal.module.css. */
+  background: rgb(0 0 0 / 0.74);
+}
+.heading {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 5vh, 46px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text);
+  text-shadow:
+    0.05em 0.05em 0 color-mix(in srgb, var(--tile-accent) 85%, black),
+    0 0 0.6em color-mix(in srgb, var(--tile-accent) 45%, transparent);
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  background: rgb(8 4 16 / 0.7);
+  color: var(--text);
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+.close:hover,
+.close:focus-visible {
+  border-color: var(--tile-accent);
+  background: color-mix(in srgb, var(--tile-accent) 28%, rgb(8 4 16 / 0.8));
+}
+/* Side by side, or one above the other when the window is too narrow. */
+.cards {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.dealt {
+  position: relative;
+  flex: none;
+  /* Until it's measured and on its way (Family.tsx). */
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.dealt > * {
+  height: 100%;
+}

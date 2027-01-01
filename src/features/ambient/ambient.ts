@@ -21,6 +21,8 @@ const LINGER_MS = 220
 let current: Ambient | null = null
 /** A dialog or menu for one app keeps the room on that app while it's open. */
 let held: { owner: symbol; ambient: Ambient } | null = null
+/** What the room rests on between hovers, while a family's cards are out. */
+let base: Ambient | null = null
 let clearTimer: number | undefined
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
@@ -66,6 +68,24 @@ export function holdRoom(app: RoomApp, card?: Element | null): () => void {
   }
 }
 
+/**
+ * While mounted, the room rests on these colours instead of the skin's,
+ * lit from the middle of the window; hovering a card still takes it over.
+ */
+export function useRoomBase({ palette, effect }: Pick<RoomApp, 'palette' | 'effect'>) {
+  useEffect(() => {
+    const [x, y] = [window.innerWidth / 2, window.innerHeight / 2]
+    const mine: Ambient = { palette, effect, spot: { x, y: y * 1.5 }, card: { x, y, hw: x * 0.7, hh: y * 0.4 } }
+    base = mine
+    emit()
+    return () => {
+      if (base !== mine) return
+      base = null
+      emit()
+    }
+  }, [palette, effect])
+}
+
 /** Holds the room on an app while it's given (a dialog for that app is open). */
 export function useHeldRoom(app: RoomApp | null) {
   useEffect(() => (app ? holdRoom(app) : undefined), [app])
@@ -82,6 +102,6 @@ export function dimRoom() {
 export function useAmbient() {
   return useSyncExternalStore(
     (l) => (listeners.add(l), () => listeners.delete(l)),
-    () => held?.ambient ?? current,
+    () => held?.ambient ?? current ?? base,
   )
 }

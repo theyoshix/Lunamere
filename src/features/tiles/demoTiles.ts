@@ -1,12 +1,12 @@
 // Dev builds only: Ctrl+Shift+Up adds a demo tile and Ctrl+Shift+Down removes
 // one, to watch the board zoom and turn pages. Release builds return the apps unchanged.
 import { useEffect, useState } from 'react'
-import type { AppEntry, Foil, TileSize } from './apps'
+import { isFamily, type BoardTile, type Foil, type TileSize } from './apps'
 
 const FOILS: Foil[] = ['holo', 'galaxy', 'etched']
 const CYCLE: TileSize[] = ['wide', 'wide', 'wide', 'wide', 'wide', 'medium', 'small', 'medium', 'large', 'small']
 
-export function useDemoTiles(apps: AppEntry[]): AppEntry[] {
+export function useDemoTiles(apps: BoardTile[]): BoardTile[] {
   const [extra, setExtra] = useState(0)
 
   useEffect(() => {
@@ -24,10 +24,11 @@ export function useDemoTiles(apps: AppEntry[]): AppEntry[] {
 
   if (!import.meta.env.DEV || extra === 0) return apps
   if (extra < 0) return apps.slice(0, apps.length + extra)
+  const bases = apps.filter((tile) => !isFamily(tile))
   return [
     ...apps,
     ...Array.from({ length: extra }, (_, i) => {
-      const base = apps[i % apps.length]
+      const base = bases[i % bases.length]
       return { ...base, id: `demo-${i}`, name: `Demo ${i + 1}`, tagline: `A ${CYCLE[i % CYCLE.length]} tile`, size: CYCLE[i % CYCLE.length], number: apps.length + i + 1, art: { ...base.art, foil: FOILS[i % FOILS.length] } }
     }),
   ]

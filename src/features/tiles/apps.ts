@@ -46,9 +46,12 @@ export interface TileArt {
   foil: Foil
 }
 
-export interface AppEntry {
+/** What a card needs to draw itself. */
+export interface CardLook {
   id: string
   name: string
+  /** What the card says, when the full name is too long for it. */
+  cardName?: string
   tagline: string
   size: TileSize
   art: TileArt
@@ -61,16 +64,33 @@ export interface AppEntry {
   palette: [string, string, string]
   /** Its own effect in the room, drawn over the palette while its card is lit and as it launches. */
   effect?: RoomEffect
+  /** Card number, like a trading card set: "No. 01". */
+  number: number
+}
+
+export interface AppEntry extends CardLook {
+  /** Not released yet: its card says so and does nothing. The backend doesn't know it. */
+  soon?: boolean
+  /** It has no updater of its own; the hub updates it (catalog.rs: Updates::Hub). */
+  hubUpdates?: boolean
   /**
    * What deleting its data would lose, when it's more than unsaved work
    * (the storage and uninstall dialogs say it). Omit for the usual wording.
    */
   dataWarning?: string
-  /** Card number, like a trading card set: "No. 01". */
-  number: number
 }
 
-export const APPS: AppEntry[] = [
+/** One card that stands for several apps of one name. Clicking it deals theirs out (Family.tsx). */
+export interface Family extends CardLook {
+  apps: AppEntry[]
+  /** Still being made: only on the board in development. */
+  draft?: boolean
+}
+
+export type BoardTile = AppEntry | Family
+export const isFamily = (tile: BoardTile): tile is Family => 'apps' in tile
+
+const TILES: BoardTile[] = [
   {
     id: 'inkwell',
     name: 'Inkwell',
@@ -149,4 +169,61 @@ export const APPS: AppEntry[] = [
       foil: 'projection',
     },
   },
+  {
+    // Two apps under one name. Everything here but the names is a stand-in
+    // until their art and effects are made: their icons over plain colours.
+    id: 'vis-anima-family',
+    name: 'Vis Anima',
+    tagline: 'Two apps that bring characters to life',
+    size: 'wide',
+    accent: '#5cc3e6',
+    palette: ['#5cc3e6', '#1c6484', '#ff9a55'],
+    number: 5,
+    draft: true,
+    art: {
+      backdrop: 'radial-gradient(70% 110% at 76% 40%, #1c6484, transparent 70%), radial-gradient(60% 90% at 20% 110%, #7a3d1c, transparent 70%), #061723',
+      figure: { src: '/tiles/vis-anima/wisp.svg', pose: 'badge' },
+      foil: 'galaxy',
+    },
+    apps: [
+      {
+        id: 'vis-anima',
+        name: 'Vis Anima',
+        tagline: 'Rig a character, bring it to life',
+        size: 'wide',
+        accent: '#5cc3e6',
+        palette: ['#5cc3e6', '#1c6484', '#a4ecff'],
+        number: 5,
+        hubUpdates: true,
+        dataWarning: "This includes Vis Anima's copies of unsaved work. Models you've saved as files stay where they are.",
+        art: {
+          backdrop: 'radial-gradient(70% 110% at 76% 40%, #1c6484, transparent 70%), #061723',
+          figure: { src: '/tiles/vis-anima/wisp.svg', pose: 'badge' },
+          foil: 'projection',
+        },
+      },
+      {
+        id: 'vis-anima-animation-studio',
+        name: 'Vis Anima Animation Studio',
+        cardName: 'Animation Studio',
+        tagline: 'Paint and animate sprites',
+        size: 'wide',
+        accent: '#ff9a55',
+        palette: ['#ff9a55', '#5cc3e6', '#c41f35'],
+        number: 6,
+        hubUpdates: true,
+        soon: true,
+        art: {
+          backdrop: 'radial-gradient(70% 110% at 76% 40%, #8a4a22, transparent 70%), #1a0d08',
+          figure: { src: '/tiles/vis-anima-animation-studio/wisp.svg', pose: 'badge' },
+          foil: 'holo',
+        },
+      },
+    ],
+  },
 ]
+
+/** The cards on the board. */
+export const BOARD: BoardTile[] = TILES.filter((tile) => import.meta.env.DEV || !isFamily(tile) || !tile.draft)
+/** Every app, wherever its card is. */
+export const APPS: AppEntry[] = BOARD.flatMap((tile) => (isFamily(tile) ? tile.apps : [tile]))

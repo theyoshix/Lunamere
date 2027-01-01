@@ -18,11 +18,11 @@
 // install ("Just installed"), once when the app has updated itself since you
 // last saw it ("Updated"), and when you ask for its Details.
 import { motion, useAnimate, useMotionTemplate, useReducedMotionConfig, useTransform } from 'motion/react'
-import { Check, Download, LoaderCircle, Rocket, Trash2 } from 'lucide-react'
+import { ArrowUp, Check, Clock, Download, LoaderCircle, Rocket, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { markSeen, seenVersion } from '@/features/apps/seenVersions'
-import { versionOf, type AppStatus } from '@/features/apps/status'
-import type { AppEntry } from './apps'
+import { updateOf, versionOf, type AppStatus, type InstallPhase } from '@/features/apps/status'
+import type { CardLook } from './apps'
 import styles from './Card.module.css'
 import { hasEgg, rollEgg } from './eggs'
 import { FairyLights, RisingInk } from './InkwellScene'
@@ -48,14 +48,17 @@ export function Card({
   status,
   details,
   breakOut,
+  pills,
 }: {
-  app: AppEntry
+  app: CardLook
   pointer: CardPointer
   status: AppStatus
   /** Show the back with the app's details, until this goes false. */
   details: boolean
   /** Whether there's open space above the card. With a card above, a figure has only the gap between them. */
   breakOut: boolean
+  /** In place of the app's own status: a family's apps, or "coming soon". */
+  pills?: ReactNode
 }) {
   const { rotateX, rotateY, x, y } = pointer
   const reduced = useReducedMotionConfig() ?? false
@@ -70,7 +73,7 @@ export function Card({
   // Brighter the further the light is from the card's centre.
   const hyp = useTransform([x, y], ([a, b]: number[]) => Math.min(1, Math.hypot(a - 0.5, b - 0.5) * 2))
 
-  const progress = status.kind === 'installing' ? status.progress : status.kind === 'notInstalled' ? 0 : 1
+  const progress = status.kind === 'installing' || status.kind === 'updating' ? status.progress : status.kind === 'notInstalled' ? 0 : 1
 
   const style = {
     rotateX,
@@ -102,17 +105,23 @@ export function Card({
 
   // Finishing an install: the card pops, light sweeps across it, and a ring
   // spreads out from it.
-  const previous = useRef(status.kind)
+  const previous = useRef(status)
   useEffect(() => {
-    const was = previous.current
-    previous.current = status.kind
+    const was = previous.current.kind
+    const before = versionOf(previous.current)
+    previous.current = status
+    const pop = () => {
+      setBurst((n) => n + 1)
+      if (!reduced) void animate(scope.current, { scale: [1, 1.07, 1] }, { duration: 0.7, ease: [0.2, 0.9, 0.3, 1.3] })
+    }
+    // An update: the next effect turns the card to say which version it is now.
+    if (was === 'updating' && status.kind === 'installed' && status.version !== before) pop()
     if (was === 'installing' && status.kind === 'installed') {
       const version = status.version
       markSeen(app.id, version)
       window.clearTimeout(newsTimer.current)
       newsTimer.current = window.setTimeout(() => setNews({ kind: 'installed', version }), NEWS_AFTER_INSTALL_S * 1000)
-      setBurst((n) => n + 1)
-      if (!reduced) void animate(scope.current, { scale: [1, 1.07, 1] }, { duration: 0.7, ease: [0.2, 0.9, 0.3, 1.3] })
+      pop()
     }
   }, [status, reduced, animate, scope, app.id])
 
@@ -193,7 +202,7 @@ export function Card({
           <div className={styles.backdrop} style={{ background: app.art.backdrop }} data-back={back || undefined} />
           <div className={styles.foil} data-foil={app.art.foil} />
           {app.art.lights === 'fairyLights' && !back && <FairyLights />}
-          {status.kind === 'installing' && <InstallFill />}
+          {(status.kind === 'installing' || status.kind === 'updating') && <InstallFill />}
           {status.kind === 'uninstalling' && <InstallFill draining />}
           <div className={styles.scan} />
           <div className={styles.glint} />
@@ -213,7 +222,7 @@ export function Card({
         {app.art.front === 'teneluxScreens' && !back && <TeneluxScreens />}
         {app.art.front === 'risingInk' && !back && <RisingInk />}
 
-        {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} hasFigure={!!figure} />}
+        {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} pills={pills} hasFigure={!!figure} />}
 
         <div className={styles.glare} />
       </div>
@@ -222,14 +231,15 @@ export function Card({
   )
 }
 
-function FrontFace({ app, status, hasFigure }: { app: AppEntry; status: AppStatus; hasFigure: boolean }) {
+function FrontFace({ app, status, pills, hasFigure }: { app: CardLook; status: AppStatus; pills?: ReactNode; hasFigure: boolean }) {
+  const name = app.cardName ?? app.name
   return (
     // A size container: everything inside scales with the card.
     <div className={styles.face} data-has-figure={hasFigure || undefined}>
       <div className={styles.meta}>
-        <StatusPill status={status} />
-        <span className={styles.name} data-text={app.name}>
-          {app.name}
+        {pills ?? <StatusPill status={status} />}
+        <span className={styles.name} data-text={name}>
+          {name}
         </span>
         <span className={styles.tagline}>{app.tagline}</span>
       </div>
@@ -237,7 +247,15 @@ function FrontFace({ app, status, hasFigure }: { app: AppEntry; status: AppStatu
   )
 }
 
-function StatusPill({ status }: { status: AppStatus }) {
+const phaseLabel = (phase: InstallPhase, progress: number, last: string) =>
+  phase === 'downloading' ? `Downloading ${Math.floor(progress * 100)}%` : phase === 'verifying' ? 'Verifying' : last
+
+/**
+ * What an app is doing, in a pill. `of` names the app, for a card with several;
+ * `soon` is for one that isn't out yet.
+ */
+export function StatusPill({ status, of, soon }: { status: AppStatus; of?: string; soon?: boolean }) {
+  const update = updateOf(status)
   let icon: ReactNode
   let label: string
   switch (status.kind) {
@@ -247,12 +265,11 @@ function StatusPill({ status }: { status: AppStatus }) {
       break
     case 'installing':
       icon = <LoaderCircle className={`${styles.statusIcon} ${styles.spin}`} />
-      label =
-        status.phase === 'downloading'
-          ? `Downloading ${Math.floor(status.progress * 100)}%`
-          : status.phase === 'verifying'
-            ? 'Verifying'
-            : 'Installing'
+      label = phaseLabel(status.phase, status.progress, 'Installing')
+      break
+    case 'updating':
+      icon = <LoaderCircle className={`${styles.statusIcon} ${styles.spin}`} />
+      label = phaseLabel(status.phase, status.progress, 'Updating')
       break
     case 'installed':
       icon = <Check className={styles.statusIcon} />
@@ -271,10 +288,21 @@ function StatusPill({ status }: { status: AppStatus }) {
       label = 'Uninstalling'
       break
   }
+  if (soon) {
+    icon = <Clock className={styles.statusIcon} />
+    label = of ? 'Soon' : 'Coming soon'
+  }
   return (
-    <span className={styles.status} data-state={status.kind}>
+    <span className={styles.status} data-state={soon ? 'soon' : status.kind}>
       {icon}
+      {of && <span className={styles.statusOf}>{of}</span>}
       <span className={styles.statusLabel}>{label}</span>
+      {update && (
+        <span className={styles.updateMark}>
+          <ArrowUp className={styles.updateIcon} strokeWidth={3} />
+          {update}
+        </span>
+      )}
     </span>
   )
 }
@@ -298,7 +326,7 @@ function InstallFill({ draining = false }: { draining?: boolean }) {
   )
 }
 
-function BackFace({ app, status, view }: { app: AppEntry; status: AppStatus; view: BackView }) {
+function BackFace({ app, status, view }: { app: CardLook; status: AppStatus; view: BackView }) {
   const version = versionOf(status) ?? ''
   const opened =
     status.kind === 'running' ? 'Open right now' : status.kind === 'installed' ? lastOpenedText(status.lastOpened) : ''

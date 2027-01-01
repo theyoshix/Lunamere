@@ -106,3 +106,21 @@
   background: color-mix(in srgb, var(--danger) 30%, rgb(8 4 16 / 0.85));
   box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 40%, transparent);
 }
+/* A newer version is waiting: in the app's own colour, in the same place. */
+.update {
+  border-color: color-mix(in srgb, var(--tile-accent) 75%, transparent);
+  background: color-mix(in srgb, var(--tile-accent) 26%, rgb(8 4 16 / 0.82));
+}
+.update:hover:not([aria-disabled]),
+.update:focus-visible:not([aria-disabled]) {
+  border-color: var(--tile-accent);
+  background: color-mix(in srgb, var(--tile-accent) 48%, rgb(8 4 16 / 0.85));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--tile-accent) 45%, transparent);
+}
+.update[aria-disabled] {
+  opacity: 0.6;
+  cursor: default;
+}
+.tile[aria-disabled] {
+  cursor: default;
+}

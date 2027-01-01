@@ -109,6 +109,7 @@ pub fn run() {
             app.manage(SettingsState(Mutex::new(loaded)));
             app.manage(apps::load(&handle));
             apps::watch(handle.clone());
+            apps::updates::watch(handle.clone());
             apps::temp_installers::clear_old();
             app.manage(hub_update::HubUpdateState::default());
             hub_update::watch(handle.clone());
@@ -141,7 +142,10 @@ pub fn run() {
                 let _ = window.hide();
             }
             // Opened, restored, or back from the tray.
-            ("main", WindowEvent::Focused(true)) => hub_update::window_focused(),
+            ("main", WindowEvent::Focused(true)) => {
+                hub_update::window_focused();
+                apps::updates::window_focused();
+            }
             // Minimising and restoring arrive as resizes.
             ("main", WindowEvent::Resized(_)) => {
                 if let Some(w) = window.app_handle().get_webview_window("main") {
@@ -161,6 +165,7 @@ pub fn run() {
             apps::list_apps,
             apps::launch_app,
             apps::install_app,
+            apps::update_app,
             apps::uninstall_app,
             apps::focus_app,
             apps::cancel_install,

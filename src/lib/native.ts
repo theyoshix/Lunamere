@@ -53,6 +53,8 @@ export const installPlan = (id: string, library?: string, useDefault = false) =>
 /** Windows' folder picker; null if you close it. */
 export const pickLibrary = (start?: string) => invoke<string | null>('pick_library', { start: start ?? null })
 export const installApp = (id: string, library: string, shortcuts: boolean) => invoke<void>('install_app', { id, library, shortcuts })
+/** Updates an app that has no updater of its own. */
+export const updateApp = (id: string) => invoke<void>('update_app', { id })
 export const launchApp = (id: string) => invoke<void>('launch_app', { id })
 export const focusApp = (id: string) => invoke<void>('focus_app', { id })
 export const cancelInstall = (id: string) => invoke<void>('cancel_install', { id })

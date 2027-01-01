@@ -4,7 +4,7 @@
 // main.tsx imports this dynamically, so it never reaches a release build.
 import { emit } from '@tauri-apps/api/event'
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks'
-import { simulateCancel, simulateInstall, simulateLaunch, simulateUninstall } from '@/features/apps/simulate'
+import { simulateCancel, simulateInstall, simulateLaunch, simulateUninstall, simulateUpdate } from '@/features/apps/simulate'
 import { APPS } from '@/features/tiles/apps'
 import type { Settings } from './native'
 
@@ -33,6 +33,9 @@ const mockData: Record<string, MockFolder[]> = {
   hestia: [
     { path: 'C:\\Users\\you\\AppData\\Roaming\\app.hestia.desktop', label: 'Encryption state for every conversation, and permissions', hasContent: true, legacy: false, mb: 0.4, cacheMb: 0 },
     { path: 'C:\\Users\\you\\AppData\\Local\\app.hestia.desktop', label: "This device's keys, message history and settings, plus its cache", hasContent: true, legacy: false, mb: 212, cacheMb: 180 },
+  ],
+  'vis-anima': [
+    { path: 'C:\\Users\\you\\AppData\\Local\\dev.visanima.studio', label: 'Copies of unsaved work, and its cache', hasContent: true, legacy: false, mb: 64, cacheMb: 51 },
   ],
   nocturne: [
     { path: 'C:\\Users\\you\\AppData\\Roaming\\app.nocturne.desktop', label: 'Library, playlists, ratings, listening history, settings and pictures', hasContent: true, legacy: false, mb: 148, cacheMb: 0 },
@@ -64,12 +67,13 @@ mockIPC(
         return []
       case 'install_app':
       case 'launch_app':
+      case 'update_app':
       case 'uninstall_app':
       case 'cancel_install': {
         const app = APPS.find((x) => x.id === a.id)
         if (cmd === 'install_app') mockLibrary = a.library as string
         if (cmd === 'uninstall_app' && a.deleteData) wipe(a.id as string, (f) => !f.legacy)
-        const run = { install_app: simulateInstall, launch_app: simulateLaunch, uninstall_app: simulateUninstall, cancel_install: simulateCancel }[cmd]
+        const run = { install_app: simulateInstall, launch_app: simulateLaunch, update_app: simulateUpdate, uninstall_app: simulateUninstall, cancel_install: simulateCancel }[cmd]
         if (app) run(app)
         return null
       }
@@ -82,7 +86,7 @@ mockIPC(
         const name = APPS.find((x) => x.id === a.id)?.name ?? a.id
         // A short wait, as the real one fetches the release details.
         return new Promise((r) => setTimeout(r, 450)).then(() => ({
-          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : a.id === 'nocturne' ? '0.1.0' : '2.0.0',
+          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : a.id === 'nocturne' || a.id === 'vis-anima' ? '0.1.0' : '2.0.0',
           downloadBytes: a.id === 'inkwell' ? 18_300_000 : a.id === 'hestia' ? 25_063_596 : a.id === 'nocturne' ? 7_544_298 : 18_000_000,
           library,
           target: `${library}\\${name}`,

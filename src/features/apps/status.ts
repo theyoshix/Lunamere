@@ -8,9 +8,10 @@ export type InstallPhase = 'downloading' | 'verifying' | 'installing'
 export type AppStatus =
   | { kind: 'notInstalled' }
   | { kind: 'installing'; phase: InstallPhase; /** 0..1 */ progress: number }
-  | { kind: 'installed'; version: string; lastOpened: number | null }
+  | { kind: 'installed'; version: string; lastOpened: number | null; /** A newer version the hub can install. */ update?: string | null }
   | { kind: 'launching'; version: string }
-  | { kind: 'running'; version: string }
+  | { kind: 'running'; version: string; update?: string | null }
+  | { kind: 'updating'; /** The one being replaced. */ version: string; phase: InstallPhase; progress: number }
   | { kind: 'uninstalling'; version: string }
 
 const NOT_INSTALLED: AppStatus = { kind: 'notInstalled' }
@@ -36,6 +37,11 @@ export function useAppStatus(id: string): AppStatus {
     (l) => (listeners.add(l), () => listeners.delete(l)),
     () => getStatus(id),
   )
+}
+
+/** The newer version waiting for this app, if any. */
+export function updateOf(status: AppStatus): string | null {
+  return ('update' in status && status.update) || null
 }
 
 /** The version shown for installed, launching and running apps. */

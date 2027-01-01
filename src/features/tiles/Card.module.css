@@ -548,6 +548,7 @@
   font-variant-numeric: tabular-nums;
 }
 .status[data-state='installing'],
+.status[data-state='updating'],
 .status[data-state='launching'],
 .status[data-state='uninstalling'] {
   border-style: solid;
@@ -555,6 +556,32 @@
 }
 .status[data-state='installed'] {
   border-style: solid;
+}
+.status[data-state='soon'] {
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+}
+/* Which app it's about, on a card that stands for several. */
+.statusOf {
+  color: color-mix(in srgb, var(--tile-accent) 45%, white);
+  padding-right: 0.55em;
+  border-right: 1px solid color-mix(in srgb, var(--tile-accent) 45%, transparent);
+}
+/* A newer version is waiting. */
+.updateMark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  margin: -0.1em -0.45em -0.1em 0.1em;
+  padding: 0.1em 0.6em 0.1em 0.35em;
+  border-radius: 999px;
+  background: var(--tile-accent);
+  color: #07040d;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.updateIcon {
+  width: 0.95em;
+  height: 0.95em;
 }
 /* Versions keep their own case: v2.0.0-alpha.2, not V2.0.0-ALPHA.2. */
 .status[data-state='installed'] .statusLabel {

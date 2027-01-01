@@ -102,8 +102,14 @@ impl From<&str> for Failure {
 pub struct Options {
     /// The app's own folder (library\App name).
     pub target: PathBuf,
+    pub mode: Mode,
+}
+
+pub enum Mode {
     /// Desktop and Start menu shortcuts; the installer's /NS skips both.
-    pub shortcuts: bool,
+    Fresh { shortcuts: bool },
+    /// Over the version that's there. /UPDATE leaves the shortcuts as they are.
+    Update { from: String },
 }
 
 pub async fn install(
@@ -112,12 +118,19 @@ pub async fn install(
     options: Options,
     progress: impl Fn(Phase, f32),
     cancelled: impl Fn() -> bool,
+    // Asked right before the installer runs; an error stops the install.
+    ready: impl Fn() -> Result<(), String>,
 ) -> Result<(), Failure> {
     let stop_if_cancelled = || if cancelled() { Err(Failure::Cancelled) } else { Ok(()) };
     let client = client()?;
 
     // 1. Which installer, and its signature.
     let manifest = fetch_manifest(&client, entry).await?;
+    if let Mode::Update { from } = &options.mode {
+        if !super::updates::is_newer(&manifest.version, from) {
+            return Err("It's already on the newest version.".into());
+        }
+    }
     let platform = manifest.installer()?;
     stop_if_cancelled()?;
 
@@ -168,14 +181,20 @@ pub async fn install(
     let file = dir.join(format!("{}-{}-setup.exe", entry.id, manifest.version));
     std::fs::write(&file, &bytes).map_err(|e| format!("The download couldn't be saved: {e}"))?;
     drop(bytes);
+    if let Err(e) = ready() {
+        let _ = std::fs::remove_file(&file);
+        return Err(e.into());
+    }
 
     let run = {
         let file = file.clone();
         tauri::async_runtime::spawn_blocking(move || {
             let mut command = std::process::Command::new(&file);
             command.arg("/S");
-            if !options.shortcuts {
-                command.arg("/NS");
+            match options.mode {
+                Mode::Fresh { shortcuts: true } => {}
+                Mode::Fresh { shortcuts: false } => _ = command.arg("/NS"),
+                Mode::Update { .. } => _ = command.arg("/UPDATE"),
             }
             // NSIS needs /D= last and unquoted, even with spaces in the path.
             command.raw_arg(format!("/D={}", options.target.display())).status()

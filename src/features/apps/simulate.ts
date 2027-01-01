@@ -13,7 +13,11 @@ const VERSIONS: Record<string, string> = {
   tenelux: '2.0.0',
   hestia: '0.9.2',
   nocturne: '0.1.0',
+  'vis-anima': '0.1.0',
 }
+/** Add ?newer to the address, and installing Vis Anima finds an update waiting. */
+const NEWER = new URLSearchParams(location.search).has('newer') ? '0.2.0' : null
+const updateFor = (app: AppEntry, version: string) => (app.hubUpdates && NEWER !== version ? NEWER : null)
 const DOWNLOAD_MS = 4200
 const VERIFY_MS = 900
 const INSTALL_MS = 1600
@@ -49,10 +53,30 @@ export function simulateInstall(app: AppEntry) {
       if (getStatus(app.id).kind !== 'installing') return
       setStatus(app.id, { kind: 'installing', phase: 'installing', progress: 0.9 })
       later(INSTALL_MS / 2, () => setStatus(app.id, { kind: 'installing', phase: 'installing', progress: 0.97 }))
-      later(INSTALL_MS, () => setStatus(app.id, { kind: 'installed', version, lastOpened: null }))
+      later(INSTALL_MS, () => setStatus(app.id, { kind: 'installed', version, lastOpened: null, update: updateFor(app, version) }))
     })
   }
   setStatus(app.id, { kind: 'installing', phase: 'downloading', progress: 0 })
+  later(120, tick)
+}
+
+export function simulateUpdate(app: AppEntry) {
+  const status = getStatus(app.id)
+  if (status.kind !== 'installed' || !status.update) return
+  const { version, update } = status
+  const start = performance.now()
+  const tick = () => {
+    if (getStatus(app.id).kind !== 'updating') return
+    const t = Math.min(1, (performance.now() - start) / DOWNLOAD_MS)
+    if (t < 1) {
+      setStatus(app.id, { kind: 'updating', version, phase: 'downloading', progress: t * 0.8 })
+      later(120, tick)
+      return
+    }
+    setStatus(app.id, { kind: 'updating', version, phase: 'installing', progress: 0.9 })
+    later(INSTALL_MS, () => setStatus(app.id, { kind: 'installed', version: update, lastOpened: null, update: null }))
+  }
+  setStatus(app.id, { kind: 'updating', version, phase: 'downloading', progress: 0 })
   later(120, tick)
 }
 
@@ -60,6 +84,8 @@ export function simulateInstall(app: AppEntry) {
 export function simulateCancel(app: AppEntry) {
   const status = getStatus(app.id)
   if (status.kind === 'installing' && status.phase !== 'installing') setStatus(app.id, { kind: 'notInstalled' })
+  if (status.kind === 'updating' && status.phase !== 'installing')
+    setStatus(app.id, { kind: 'installed', version: status.version, lastOpened: null, update: updateFor(app, status.version) })
 }
 
 export function simulateLaunch(app: AppEntry) {
@@ -68,9 +94,9 @@ export function simulateLaunch(app: AppEntry) {
   const { version } = status
   setStatus(app.id, { kind: 'launching', version })
   later(LAUNCH_MS, () => {
-    setStatus(app.id, { kind: 'running', version })
+    setStatus(app.id, { kind: 'running', version, update: updateFor(app, version) })
     later(RUN_MS, () => {
-      if (getStatus(app.id).kind === 'running') setStatus(app.id, { kind: 'installed', version, lastOpened: Date.now() })
+      if (getStatus(app.id).kind === 'running') setStatus(app.id, { kind: 'installed', version, lastOpened: Date.now(), update: updateFor(app, version) })
     })
   })
 }

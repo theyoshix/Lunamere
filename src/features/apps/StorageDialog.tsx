@@ -59,7 +59,7 @@ export function StorageDialog() {
   const legacyContent = legacy.some((f) => f.hasContent)
   const cache = current.reduce((n, f) => n + f.cacheBytes, 0)
   const installed = status.kind !== 'notInstalled' && status.kind !== 'installing'
-  const locked = report?.running || working !== null || status.kind === 'installing' || status.kind === 'uninstalling'
+  const locked = report?.running || working !== null || status.kind === 'installing' || status.kind === 'updating' || status.kind === 'uninstalling'
 
   const run = async (action: Action) => {
     setWorking(action)

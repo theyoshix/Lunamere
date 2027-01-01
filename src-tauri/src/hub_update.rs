@@ -21,7 +21,7 @@ use std::{
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
-struct Timing {
+pub(crate) struct Timing {
     /// Look again this often, until an update is ready.
     every: Duration,
     /// After a failed check (offline, GitHub down), try again this soon.
@@ -29,7 +29,7 @@ struct Timing {
     /// Coming back to the window checks again, unless the last check is newer than this.
     fresh: Duration,
 }
-const TIMING: Timing =
+pub(crate) const TIMING: Timing =
     Timing { every: Duration::from_secs(6 * 60 * 60), retry: Duration::from_secs(60), fresh: Duration::from_secs(10 * 60) };
 
 /// The thread that checks, so the window can wake it.
@@ -77,14 +77,14 @@ pub fn window_focused() {
 
 /// Checks now, then keeps checking until an update is ready. Unparking the
 /// thread checks early, if the last check is old enough.
-fn check_until_ready(timing: &Timing, mut check: impl FnMut() -> Result<bool, String>) {
+pub(crate) fn check_until_ready(timing: &Timing, mut check: impl FnMut() -> Result<bool, String>) {
     loop {
         let wait = match check() {
             Ok(true) => return,
             Ok(false) => timing.every,
             // The hub works fine on the version it has.
             Err(e) => {
-                eprintln!("Lunamere update check: {e}");
+                eprintln!("Update check: {e}");
                 timing.retry
             }
         };

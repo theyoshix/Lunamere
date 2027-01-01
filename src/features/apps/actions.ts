@@ -5,7 +5,7 @@
 // the work and reports each step as an app-status event (see sync.ts).
 import type { AppEntry } from '@/features/tiles/apps'
 import { reportError } from '@/lib/errors'
-import { cancelInstall, focusApp, installApp, launchApp, openReleases as openReleasesPage, uninstallApp } from '@/lib/native'
+import { cancelInstall, focusApp, installApp, launchApp, openReleases as openReleasesPage, uninstallApp, updateApp } from '@/lib/native'
 import { useSyncExternalStore } from 'react'
 import { getStatus } from './status'
 
@@ -21,12 +21,21 @@ export async function primaryAction(app: AppEntry) {
   }
 }
 
+/** Installs the newer version the hub found. The app has to be closed. */
+export async function updateAppOf(app: AppEntry) {
+  try {
+    await updateApp(app.id)
+  } catch (e) {
+    reportError(e, `Couldn't update ${app.name}`)
+  }
+}
+
 /** Stops a download. Once the installer runs it's too late, and this says why. */
 export async function cancelInstallOf(app: AppEntry) {
   try {
     await cancelInstall(app.id)
   } catch (e) {
-    reportError(e, `Couldn't cancel installing ${app.name}`)
+    reportError(e, `Couldn't stop ${app.name}'s download`)
   }
 }
 

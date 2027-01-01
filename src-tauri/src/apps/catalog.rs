@@ -15,6 +15,8 @@ pub struct CatalogEntry {
     pub releases_page: &'static str,
     /// The app's exe name; data is never touched while a process of this name runs.
     pub exe_name: &'static str,
+    /// Who keeps it up to date.
+    pub updates: Updates,
     /// The app this one replaced, if it was renamed and installs beside the old
     /// one: while that's still here, the legacy folders are its to use.
     pub formerly: Option<Former>,
@@ -22,6 +24,14 @@ pub struct CatalogEntry {
     /// deletes by pattern. Taken from the apps' code (identifier folders) and
     /// their earlier identifiers.
     pub data: &'static [DataDir],
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Updates {
+    /// Its own updater does.
+    Own,
+    /// It has none: the hub looks for new versions and installs them when asked.
+    Hub,
 }
 
 /// An app's old name, as its installer and program had it.
@@ -61,6 +71,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc3QUU0ODYyMTQ4RkY3NzcKUldSMzk0OFVZa2l1ZDJCQndGcHIyL3FVdjlweUFFVDFLTW9UWGhpQkVSQ1NLZzFDOElrcnBRWXAK",
         releases_page: "https://github.com/theyoshix/Inkwell/releases",
         exe_name: "inkwell.exe",
+        updates: Updates::Own,
         formerly: None,
         data: &[
             // Inkwell keeps its settings in WebView storage, so they share
@@ -76,6 +87,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY1RDAzM0FDMjA5RDRDMDAKUldRQVRKMGdyRFBROVlZY3NGcnlOOHlFMnh6ejRleXFHWHZHN1dHS09zaFU0c2NlTU9zcnZZVW0K",
         releases_page: "https://github.com/theyoshix/tenelux-releases/releases",
         exe_name: "tenelux.exe",
+        updates: Updates::Own,
         formerly: Some(Former { product_name: "Notepad Omega", exe_name: "notepad-omega.exe" }),
         data: &[
             DataDir { base: Base::Roaming, name: "Lunamere.Tenelux", label: "Settings, unsaved work, notes, history and AI conversations", has_content: true, legacy: false },
@@ -99,6 +111,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUyQzFCODhBODY0NjAxQTAKUldTZ0FVYUdpcmpCVWlqVjcxK1pCUlAwLzBuNDJ6OHZYV0NWdytoRjIxSzZQMTd0ZXBKRE53OHgK",
         releases_page: "https://github.com/theyoshix/hestia-releases/releases",
         exe_name: "hestia-desktop.exe",
+        updates: Updates::Own,
         formerly: None,
         data: &[
             // Its config folder (device.rs) holds each conversation's MLS
@@ -115,6 +128,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcxMUM4QjQ3QThGNkI4QkIKUldTN3VQYW9SNHNjY2VXZ2tXdmM0c0srSzVOL2VuZ0JKK0E5a3I4MVR2QnJ4VnR3eXdXMnZ5ekcK",
         releases_page: "https://github.com/theyoshix/Nocturne/releases",
         exe_name: "nocturne.exe",
+        updates: Updates::Own,
         formerly: None,
         data: &[
             // library.db and the pictures (lib.rs, library.rs). The music
@@ -123,6 +137,24 @@ pub const CATALOG: &[CatalogEntry] = &[
             DataDir { base: Base::Local, name: "app.nocturne.desktop", label: "Its cache", has_content: false, legacy: false },
         ],
     },
+    CatalogEntry {
+        id: "vis-anima",
+        product_name: "Vis Anima",
+        manifest_url: "https://github.com/theyoshix/vis-anima/releases/latest/download/latest.json",
+        pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQ4QTAzREJGQzdDMzg2QjgKUldTNGhzUEh2ejJnMklNM0dJVWpPdEI0VW9vbWpjQXhjMVlVeDYxVEtBSTQxdGp5dS8yaHptMTIK",
+        releases_page: "https://github.com/theyoshix/vis-anima/releases",
+        exe_name: "vis-anima.exe",
+        updates: Updates::Hub,
+        formerly: None,
+        data: &[
+            // Its web storage holds the copies of unsaved work (recovery.ts).
+            // Models are files you chose.
+            DataDir { base: Base::Local, name: "dev.visanima.studio", label: "Copies of unsaved work, and its cache", has_content: true, legacy: false },
+        ],
+    },
+    // Vis Anima Animation Studio goes here once it has a public repo, a signed
+    // release and a key of its own. Until then its card says "Coming soon"
+    // (apps.ts: `soon`).
 ];
 
 pub fn find(id: &str) -> Option<&'static CatalogEntry> {

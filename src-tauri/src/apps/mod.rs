@@ -9,6 +9,7 @@ mod install;
 pub mod location;
 mod process;
 pub mod temp_installers;
+pub mod updates;
 mod window;
 
 use serde::Serialize;
@@ -39,9 +40,12 @@ pub enum Phase {
 pub enum AppStatus {
     NotInstalled,
     Installing { phase: Phase, progress: f32 },
-    Installed { version: String, last_opened: Option<u64> },
+    /// `update`: a newer version the hub can install.
+    Installed { version: String, last_opened: Option<u64>, update: Option<String> },
     Launching { version: String },
-    Running { version: String },
+    Running { version: String, update: Option<String> },
+    /// `version` is the one being replaced.
+    Updating { version: String, phase: Phase, progress: f32 },
     Uninstalling { version: String },
 }
 
@@ -49,6 +53,7 @@ pub enum AppStatus {
 #[derive(Clone, Copy)]
 enum Busy {
     Installing { phase: Phase, progress: f32 },
+    Updating { phase: Phase, progress: f32 },
     Launching,
     Uninstalling,
 }
@@ -60,6 +65,8 @@ pub struct AppsState {
     sent: Mutex<HashMap<&'static str, AppStatus>>,
     /// When each app was last seen starting (ms since 1970), saved to disk.
     last_opened: Mutex<HashMap<String, u64>>,
+    /// The newest version of each app that updates through the hub (updates.rs).
+    latest: Mutex<HashMap<&'static str, String>>,
     /// Installs you've asked to stop.
     cancel: Mutex<HashSet<&'static str>>,
 }
@@ -110,14 +117,16 @@ pub fn refresh(app: &AppHandle) {
         let status = match (busy, detect::installed(entry.product_name)) {
             (Some(Busy::Installing { phase, progress }), _) => AppStatus::Installing { phase, progress },
             (_, None) => AppStatus::NotInstalled,
+            (Some(Busy::Updating { phase, progress }), Some(found)) => AppStatus::Updating { version: found.version, phase, progress },
             (Some(Busy::Launching), Some(found)) => AppStatus::Launching { version: found.version },
             (Some(Busy::Uninstalling), Some(found)) => AppStatus::Uninstalling { version: found.version },
             (None, Some(found)) => {
+                let update = state.latest.lock().unwrap().get(entry.id).filter(|latest| updates::is_newer(latest, &found.version)).cloned();
                 if process::is_running(&processes, &found.exe) {
-                    AppStatus::Running { version: found.version }
+                    AppStatus::Running { version: found.version, update }
                 } else {
                     let last_opened = state.last_opened.lock().unwrap().get(entry.id).copied();
-                    AppStatus::Installed { version: found.version, last_opened }
+                    AppStatus::Installed { version: found.version, last_opened, update }
                 }
             }
         };
@@ -183,7 +192,7 @@ fn is_busy(app: &AppHandle, id: &str) -> bool {
     app.state::<AppsState>().busy.lock().unwrap().contains_key(id)
 }
 
-/// Whether an install or uninstall is under way: restarting the hub then
+/// Whether an install, update or uninstall is under way: restarting the hub then
 /// would leave it half done.
 pub fn any_installing(app: &AppHandle) -> bool {
     app.state::<AppsState>()
@@ -191,7 +200,7 @@ pub fn any_installing(app: &AppHandle) -> bool {
         .lock()
         .unwrap()
         .values()
-        .any(|b| matches!(b, Busy::Installing { .. } | Busy::Uninstalling))
+        .any(|b| matches!(b, Busy::Installing { .. } | Busy::Updating { .. } | Busy::Uninstalling))
 }
 
 #[tauri::command]
@@ -296,33 +305,66 @@ pub async fn install_app(app: AppHandle, id: String, library: String, shortcuts:
     }
     let remembered = (location::default_library(&app).as_deref() != Some(library.as_path())).then(|| library.display().to_string());
     crate::remember_install_dir(&app, remembered);
-    let options = install::Options { target: location::target(&library, entry.product_name), shortcuts };
+    let options = install::Options { target: location::target(&library, entry.product_name), mode: install::Mode::Fresh { shortcuts } };
+    run_installer(&app, entry, options, |phase, progress| Busy::Installing { phase, progress }, || Ok(()))
+        .await
+        .map_err(|e| format!("{} wasn't installed. {e}", entry.product_name))
+}
+
+/// Updates an app that has no updater of its own, in the folder it's in.
+/// Never while it's open: the installer would force it closed, losing unsaved
+/// work. So that's checked first, and again right before the installer runs.
+#[tauri::command]
+pub async fn update_app(app: AppHandle, id: String) -> Result<(), String> {
+    let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
+    let name = entry.product_name;
+    if entry.updates != catalog::Updates::Hub {
+        return Err(format!("{name} updates itself."));
+    }
+    let found = detect::installed(name).ok_or_else(|| format!("{name} isn't installed."))?;
+    let exe = found.exe.clone();
+    let is_open = move || process::is_running(&process::snapshot(), &exe);
+    if is_open() {
+        return Err(format!("{name} is open. Close it first, so nothing unsaved is lost."));
+    }
+    let target = found.exe.parent().map(|d| d.to_path_buf()).ok_or("Its install folder is unknown.")?;
+    let options = install::Options { target, mode: install::Mode::Update { from: found.version } };
+    let ready = move || {
+        if is_open() { Err("It was opened while the update downloaded. Close it and try again.".to_string()) } else { Ok(()) }
+    };
+    run_installer(&app, entry, options, |phase, progress| Busy::Updating { phase, progress }, ready)
+        .await
+        .map_err(|e| format!("{name} wasn't updated. {e}"))
+}
+
+/// Runs an install or update, showing its progress on the card. Nothing
+/// happens if the app is already busy; cancelling isn't an error.
+async fn run_installer(
+    app: &AppHandle,
+    entry: &'static catalog::CatalogEntry,
+    options: install::Options,
+    busy: fn(Phase, f32) -> Busy,
+    ready: impl Fn() -> Result<(), String>,
+) -> Result<(), String> {
+    let state = app.state::<AppsState>();
     {
-        let state = app.state::<AppsState>();
-        let mut busy = state.busy.lock().unwrap();
-        if busy.contains_key(entry.id) {
+        let mut map = state.busy.lock().unwrap();
+        if map.contains_key(entry.id) {
             return Ok(());
         }
-        busy.insert(entry.id, Busy::Installing { phase: Phase::Downloading, progress: 0.0 });
+        map.insert(entry.id, busy(Phase::Downloading, 0.0));
     }
-    refresh(&app);
+    state.cancel.lock().unwrap().remove(entry.id);
+    refresh(app);
 
-    app.state::<AppsState>().cancel.lock().unwrap().remove(entry.id);
-
-    let progress = {
-        let app = app.clone();
-        move |phase: Phase, progress: f32| set_busy(&app, entry.id, Some(Busy::Installing { phase, progress }))
-    };
-    let cancelled = {
-        let app = app.clone();
-        move || app.state::<AppsState>().cancel.lock().unwrap().contains(entry.id)
-    };
-    let result = install::install(&app, entry, options, progress, cancelled).await;
-    app.state::<AppsState>().cancel.lock().unwrap().remove(entry.id);
-    set_busy(&app, entry.id, None);
+    let progress = |phase: Phase, progress: f32| set_busy(app, entry.id, Some(busy(phase, progress)));
+    let cancelled = || state.cancel.lock().unwrap().contains(entry.id);
+    let result = install::install(app, entry, options, progress, cancelled, ready).await;
+    state.cancel.lock().unwrap().remove(entry.id);
+    set_busy(app, entry.id, None);
     match result {
         Ok(()) | Err(install::Failure::Cancelled) => Ok(()),
-        Err(install::Failure::Failed(e)) => Err(format!("{} wasn't installed. {e}", entry.product_name)),
+        Err(install::Failure::Failed(e)) => Err(e),
     }
 }
 
@@ -337,17 +379,17 @@ pub fn open_releases(app: AppHandle, id: String) -> Result<(), String> {
         .map_err(|e| format!("Couldn't open your browser: {e}"))
 }
 
-/// Stops an install that's still downloading or being checked. Nothing has
-/// been installed at that point, so stopping leaves nothing behind.
+/// Stops an install or update that's still downloading or being checked. Nothing
+/// has been installed at that point, so stopping leaves nothing behind.
 #[tauri::command]
 pub fn cancel_install(app: AppHandle, id: String) -> Result<(), String> {
     let entry = catalog::find(&id).ok_or("The hub doesn't know that app.")?;
     let state = app.state::<AppsState>();
     match state.busy.lock().unwrap().get(entry.id) {
-        Some(Busy::Installing { phase: Phase::Installing, .. }) => {
+        Some(Busy::Installing { phase: Phase::Installing, .. } | Busy::Updating { phase: Phase::Installing, .. }) => {
             Err(format!("{} is already being installed, and stopping now would leave it half-installed.", entry.product_name))
         }
-        Some(Busy::Installing { .. }) => {
+        Some(Busy::Installing { .. } | Busy::Updating { .. }) => {
             state.cancel.lock().unwrap().insert(entry.id);
             Ok(())
         }
