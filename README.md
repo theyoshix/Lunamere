@@ -8,7 +8,7 @@
   <a href="https://github.com/theyoshix/Lunamere/releases/latest"><b>Download for Windows</b></a>
 </p>
 
-<p align="center"><img src="docs/board.webp" alt="Lunamere's board: four illustrated cards for Inkwell, Notepad Omega, Hestia and Nocturne, with Lunaris the catgirl on each" width="960"></p>
+<p align="center"><img src="docs/board.webp" alt="Lunamere's board: four illustrated cards for Inkwell, Tenelux, Hestia and Nocturne, with Lunaris the catgirl on each" width="960"></p>
 
 Every app I make gets a card, and every card is a little scene. Lights twinkle, ink turns into
 dragons, and the whole room changes color to match the app you're pointing at.
@@ -25,11 +25,11 @@ dragons, and the whole room changes color to match the app you're pointing at.
     </td>
   </tr>
   <tr>
-    <td align="center"><img src="public/tiles/notepad-omega/figure.webp" alt="Lunaris cross-legged on an office chair in a black hoodie" width="250"></td>
+    <td align="center"><img src="public/tiles/tenelux/figure.webp" alt="Lunaris cross-legged on an office chair in a black hoodie" width="250"></td>
     <td>
-      <h3>Notepad Omega</h3>
+      <h3>Tenelux</h3>
       <p>A cyberpunk code editor with language support, Git, a terminal and an AI copilot built in.</p>
-      <p><a href="https://github.com/theyoshix/notepad-omega-releases/releases">Releases</a></p>
+      <p><a href="https://github.com/theyoshix/tenelux-releases/releases">Releases</a></p>
     </td>
   </tr>
   <tr>

@@ -15,10 +15,19 @@ pub struct CatalogEntry {
     pub releases_page: &'static str,
     /// The app's exe name; data is never touched while a process of this name runs.
     pub exe_name: &'static str,
+    /// The app this one replaced, if it was renamed and installs beside the old
+    /// one: while that's still here, the legacy folders are its to use.
+    pub formerly: Option<Former>,
     /// Every folder the app keeps data in, and only these: the hub never
-    /// deletes by pattern. Taken from the apps' code (identifier folders,
-    /// Omega's own config folder) and their earlier identifiers.
+    /// deletes by pattern. Taken from the apps' code (identifier folders) and
+    /// their earlier identifiers.
     pub data: &'static [DataDir],
+}
+
+/// An app's old name, as its installer and program had it.
+pub struct Former {
+    pub product_name: &'static str,
+    pub exe_name: &'static str,
 }
 
 /// Roaming is %APPDATA%; Local is %LOCALAPPDATA%.
@@ -52,6 +61,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc3QUU0ODYyMTQ4RkY3NzcKUldSMzk0OFVZa2l1ZDJCQndGcHIyL3FVdjlweUFFVDFLTW9UWGhpQkVSQ1NLZzFDOElrcnBRWXAK",
         releases_page: "https://github.com/theyoshix/Inkwell/releases",
         exe_name: "inkwell.exe",
+        formerly: None,
         data: &[
             // Inkwell keeps its settings in WebView storage, so they share
             // this folder with its cache. Manuscripts are files you chose.
@@ -60,18 +70,21 @@ pub const CATALOG: &[CatalogEntry] = &[
         ],
     },
     CatalogEntry {
-        id: "notepad-omega",
-        product_name: "Notepad Omega",
-        manifest_url: "https://raw.githubusercontent.com/theyoshix/notepad-omega-releases/main/update.json",
+        id: "tenelux",
+        product_name: "Tenelux",
+        manifest_url: "https://raw.githubusercontent.com/theyoshix/tenelux-releases/main/update.json",
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEY1RDAzM0FDMjA5RDRDMDAKUldRQVRKMGdyRFBROVlZY3NGcnlOOHlFMnh6ejRleXFHWHZHN1dHS09zaFU0c2NlTU9zcnZZVW0K",
-        releases_page: "https://github.com/theyoshix/notepad-omega-releases/releases",
-        exe_name: "notepad-omega.exe",
+        releases_page: "https://github.com/theyoshix/tenelux-releases/releases",
+        exe_name: "tenelux.exe",
+        formerly: Some(Former { product_name: "Notepad Omega", exe_name: "notepad-omega.exe" }),
         data: &[
-            // Omega's own folder (paths.rs), not named after its identifier:
-            // Tauri's uninstaller misses it.
-            DataDir { base: Base::Roaming, name: "notepad-omega", label: "Settings, unsaved buffers, scratchpads, history and AI conversations", has_content: true, legacy: false },
-            DataDir { base: Base::Roaming, name: "NotepadOmega", label: "Window position, avatar and chat background", has_content: false, legacy: false },
-            DataDir { base: Base::Local, name: "NotepadOmega", label: "Its cache and downloaded language runtimes", has_content: false, legacy: false },
+            DataDir { base: Base::Roaming, name: "Lunamere.Tenelux", label: "Settings, unsaved work, notes, history and AI conversations", has_content: true, legacy: false },
+            DataDir { base: Base::Local, name: "Lunamere.Tenelux", label: "Its cache and downloaded language servers", has_content: false, legacy: false },
+            // From when it was Notepad Omega. Tenelux starts fresh and copies
+            // nothing, so the first of these can hold work that's nowhere else.
+            DataDir { base: Base::Roaming, name: "notepad-omega", label: "Notepad Omega's settings, unsaved work, notes, history and AI conversations", has_content: true, legacy: true },
+            DataDir { base: Base::Roaming, name: "NotepadOmega", label: "Notepad Omega's window position, avatar and chat background", has_content: false, legacy: true },
+            DataDir { base: Base::Local, name: "NotepadOmega", label: "Notepad Omega's cache and downloaded language servers", has_content: false, legacy: true },
             DataDir { base: Base::Roaming, name: "com.notepadOmega", label: "From an earlier version", has_content: false, legacy: true },
             DataDir { base: Base::Local, name: "com.notepadOmega", label: "From an earlier version", has_content: false, legacy: true },
             DataDir { base: Base::Local, name: "com.cecil.notepad-omega", label: "From an earlier version", has_content: false, legacy: true },
@@ -86,6 +99,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUyQzFCODhBODY0NjAxQTAKUldTZ0FVYUdpcmpCVWlqVjcxK1pCUlAwLzBuNDJ6OHZYV0NWdytoRjIxSzZQMTd0ZXBKRE53OHgK",
         releases_page: "https://github.com/theyoshix/hestia-releases/releases",
         exe_name: "hestia-desktop.exe",
+        formerly: None,
         data: &[
             // Its config folder (device.rs) holds each conversation's MLS
             // state; its web storage holds the device's keys and the message
@@ -101,6 +115,7 @@ pub const CATALOG: &[CatalogEntry] = &[
         pubkey: "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcxMUM4QjQ3QThGNkI4QkIKUldTN3VQYW9SNHNjY2VXZ2tXdmM0c0srSzVOL2VuZ0JKK0E5a3I4MVR2QnJ4VnR3eXdXMnZ5ekcK",
         releases_page: "https://github.com/theyoshix/Nocturne/releases",
         exe_name: "nocturne.exe",
+        formerly: None,
         data: &[
             // library.db and the pictures (lib.rs, library.rs). The music
             // itself is files you chose, and stays where it is.

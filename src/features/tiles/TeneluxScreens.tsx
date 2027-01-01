@@ -1,4 +1,4 @@
-// Notepad Omega's see-through screens: code on one, a spreadsheet on the
+// Tenelux's see-through screens: code on one, a spreadsheet on the
 // other, hanging between you and Lunaris. She reads them from her side, so
 // from yours everything on them is mirrored.
 //
@@ -6,7 +6,7 @@
 // all in CSS: it pauses with the hidden window and, under reduced motion,
 // settles on the finished screens (theme/base.css).
 import type { CSSProperties } from 'react'
-import styles from './OmegaScreens.module.css'
+import styles from './TeneluxScreens.module.css'
 
 /** Text and its colour: keyword, name, string, comment, or plain. */
 type Token = [text: string, kind?: 'key' | 'name' | 'string' | 'note']
@@ -16,7 +16,7 @@ const CODE: Token[][] = [
   [['  let ', 'key'], ['sky = '], ['Window', 'name'], ['::look_out();']],
   [['  while ', 'key'], ['sky.'], ['is_dark', 'name'], ['() {']],
   [['    let ', 'key'], ['idea = self.'], ['think', 'name'], ['().'], ['await', 'key'], [';']],
-  [['    self.'], ['write', 'name'], ['(idea, '], ['"omega.rs"', 'string'], [')?;']],
+  [['    self.'], ['write', 'name'], ['(idea, '], ['"tenelux.rs"', 'string'], [')?;']],
   [['  }']],
   [['  // one more, then bed', 'note']],
   [['  self.'], ['night_shift', 'name'], ['().'], ['await', 'key']],
@@ -35,13 +35,13 @@ const SHEET = [
 
 const at = (i: number) => ({ '--i': i }) as CSSProperties
 
-export function OmegaScreens() {
+export function TeneluxScreens() {
   return (
     <div className={styles.screens} aria-hidden>
       <div className={styles.pane} data-pane="code">
         <div className={styles.bar}>
           <i />
-          <span>omega.rs</span>
+          <span>tenelux.rs</span>
         </div>
         <div className={styles.code}>
           {CODE.map((line, i) => (

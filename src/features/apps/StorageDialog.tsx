@@ -3,7 +3,9 @@
 //              rebuilds what it needs.
 //   Data       its settings and everything else (to the Recycle Bin), as
 //              uninstalling with "Also delete its data" would. Two clicks.
-//   Old data   folders left by earlier versions under old identifiers.
+//   Old data   folders left by earlier versions under old identifiers. Two
+//              clicks when one holds things you made, and not at all while the
+//              app it replaced is still installed.
 // Nothing can be cleared while the app is open.
 import { AnimatePresence, motion } from 'motion/react'
 import { AlertTriangle, Brush, Check, History, Trash2, X } from 'lucide-react'
@@ -28,7 +30,8 @@ export function StorageDialog() {
   const status = useAppStatus(app?.id ?? '')
   const [report, setReport] = useState<DataReport | null>(null)
   const [working, setWorking] = useState<Action | null>(null)
-  const [armed, setArmed] = useState(false)
+  /** The delete that's been clicked once and is waiting for its second click. */
+  const [armed, setArmed] = useState<Action | null>(null)
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(() => {
@@ -38,7 +41,7 @@ export function StorageDialog() {
 
   useEffect(() => {
     setReport(null)
-    setArmed(false)
+    setArmed(null)
     setResult(null)
     load()
   }, [load])
@@ -52,6 +55,8 @@ export function StorageDialog() {
 
   const current = report?.folders.filter((f) => !f.legacy) ?? []
   const legacy = report?.folders.filter((f) => f.legacy) ?? []
+  const legacyInUse = report?.legacyInUse ?? null
+  const legacyContent = legacy.some((f) => f.hasContent)
   const cache = current.reduce((n, f) => n + f.cacheBytes, 0)
   const installed = status.kind !== 'notInstalled' && status.kind !== 'installing'
   const locked = report?.running || working !== null || status.kind === 'installing' || status.kind === 'uninstalling'
@@ -59,7 +64,7 @@ export function StorageDialog() {
   const run = async (action: Action) => {
     setWorking(action)
     setResult(null)
-    setArmed(false)
+    setArmed(null)
     try {
       const freed = action === 'cache' ? await clearCache(app.id) : await deleteData(app.id, action === 'legacy')
       setResult({
@@ -144,13 +149,13 @@ export function StorageDialog() {
               </div>
               <span className={styles.big}>{formatBytes(total(current))}</span>
               <button
-                className={`${confirm.button} ${armed ? confirm.danger : ''}`}
+                className={`${confirm.button} ${armed === 'data' ? confirm.danger : ''}`}
                 disabled={locked}
-                onClick={() => (armed ? void run('data') : setArmed(true))}
-                onBlur={() => setArmed(false)}
+                onClick={() => (armed === 'data' ? void run('data') : setArmed('data'))}
+                onBlur={() => setArmed(null)}
               >
                 <Trash2 size={15} />
-                {working === 'data' ? 'Deleting…' : armed ? 'Click again to delete' : 'Delete data'}
+                {working === 'data' ? 'Deleting…' : armed === 'data' ? 'Click again to delete' : 'Delete data'}
               </button>
             </div>
             <DataFolders folders={current} />
@@ -169,16 +174,29 @@ export function StorageDialog() {
               <div>
                 <h3 className={settings.section}>From earlier versions</h3>
                 <p className={styles.explain}>
-                  Left by older versions of {app.name} under names it no longer uses. Nothing reads these any more.
+                  {legacyInUse
+                    ? `${legacyInUse} is still on this PC and uses these. Uninstall it in Windows Settings > Apps first.`
+                    : `Left by older versions of ${app.name} under names it no longer uses. Nothing reads these any more.`}
                 </p>
               </div>
               <span className={styles.big}>{formatBytes(total(legacy))}</span>
-              <button className={confirm.button} disabled={locked} onClick={() => void run('legacy')}>
+              <button
+                className={`${confirm.button} ${armed === 'legacy' ? confirm.danger : ''}`}
+                disabled={locked || legacyInUse !== null}
+                onClick={() => (legacyContent && armed !== 'legacy' ? setArmed('legacy') : void run('legacy'))}
+                onBlur={() => setArmed(null)}
+              >
                 <History size={15} />
-                {working === 'legacy' ? 'Cleaning up…' : 'Clean up'}
+                {working === 'legacy' ? 'Cleaning up…' : armed === 'legacy' ? 'Click again to delete' : 'Clean up'}
               </button>
             </div>
             <DataFolders folders={legacy} />
+            {legacyContent && !legacyInUse && (
+              <p className={confirm.warning}>
+                One of these holds things you made and may not have saved as files. {app.name} doesn't bring them over.
+                Cleaning up moves them to the Recycle Bin.
+              </p>
+            )}
           </section>
         )}
       </div>

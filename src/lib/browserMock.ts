@@ -21,10 +21,12 @@ const mockData: Record<string, MockFolder[]> = {
   inkwell: [
     { path: 'C:\\Users\\you\\AppData\\Local\\app.inkwell.desktop', label: 'Settings, recent projects, dictionaries and AI setup, plus its cache', hasContent: false, legacy: false, mb: 362, cacheMb: 340 },
   ],
-  'notepad-omega': [
-    { path: 'C:\\Users\\you\\AppData\\Roaming\\notepad-omega', label: 'Settings, unsaved buffers, scratchpads, history and AI conversations', hasContent: true, legacy: false, mb: 0.2, cacheMb: 0 },
-    { path: 'C:\\Users\\you\\AppData\\Roaming\\NotepadOmega', label: 'Window position, avatar and chat background', hasContent: false, legacy: false, mb: 0.6, cacheMb: 0 },
-    { path: 'C:\\Users\\you\\AppData\\Local\\NotepadOmega', label: 'Its cache and downloaded language runtimes', hasContent: false, legacy: false, mb: 886, cacheMb: 664 },
+  tenelux: [
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\Lunamere.Tenelux', label: 'Settings, unsaved work, notes, history and AI conversations', hasContent: true, legacy: false, mb: 0.8, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\Lunamere.Tenelux', label: 'Its cache and downloaded language servers', hasContent: false, legacy: false, mb: 886, cacheMb: 664 },
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\notepad-omega', label: "Notepad Omega's settings, unsaved work, notes, history and AI conversations", hasContent: true, legacy: true, mb: 0.2, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Roaming\\NotepadOmega', label: "Notepad Omega's window position, avatar and chat background", hasContent: false, legacy: true, mb: 0.6, cacheMb: 0 },
+    { path: 'C:\\Users\\you\\AppData\\Local\\NotepadOmega', label: "Notepad Omega's cache and downloaded language servers", hasContent: false, legacy: true, mb: 886, cacheMb: 664 },
     { path: 'C:\\Users\\you\\AppData\\Local\\com.notepadOmega', label: 'From an earlier version', hasContent: false, legacy: true, mb: 279, cacheMb: 261 },
     { path: 'C:\\Users\\you\\AppData\\Local\\com.cecil.notepad-omega', label: 'From an earlier version', hasContent: false, legacy: true, mb: 875, cacheMb: 658 },
   ],
@@ -39,6 +41,8 @@ const mockData: Record<string, MockFolder[]> = {
 }
 const report = (id: string) => ({
   running: false,
+  // Add ?oldapp to the address to see Notepad Omega still installed.
+  legacyInUse: id === 'tenelux' && new URLSearchParams(location.search).has('oldapp') ? 'Notepad Omega' : null,
   folders: (mockData[id] ?? []).map(({ mb, cacheMb, ...f }) => ({ ...f, bytes: mb * MB, cacheBytes: cacheMb * MB })),
 })
 const wipe = (id: string, which: (f: MockFolder) => boolean) => {
@@ -78,7 +82,7 @@ mockIPC(
         const name = APPS.find((x) => x.id === a.id)?.name ?? a.id
         // A short wait, as the real one fetches the release details.
         return new Promise((r) => setTimeout(r, 450)).then(() => ({
-          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : a.id === 'nocturne' ? '0.1.0' : '1.7.0',
+          version: a.id === 'inkwell' ? '2.0.0-alpha.2' : a.id === 'hestia' ? '0.9.2' : a.id === 'nocturne' ? '0.1.0' : '2.0.0',
           downloadBytes: a.id === 'inkwell' ? 18_300_000 : a.id === 'hestia' ? 25_063_596 : a.id === 'nocturne' ? 7_544_298 : 18_000_000,
           library,
           target: `${library}\\${name}`,

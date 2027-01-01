@@ -1,7 +1,7 @@
 // The apps' own effects in the room, each in the spirit of the app's own
 // look, written for the hub (none of the apps' code):
 //
-// - hexShield, Notepad Omega: a hex energy lattice. The card projects it
+// - hexShield, Tenelux: a hex energy lattice. The card projects it
 //   outward; its cell rims glow brighter toward their edges, rings pulse
 //   out, three emitter nodes circle the card and pull the rims toward
 //   magenta, the odd cell sparks. Going out, cells drop out one by one.

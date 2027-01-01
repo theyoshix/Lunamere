@@ -76,6 +76,8 @@ export interface DataReport {
   folders: DataFolder[]
   /** The app is open: nothing can be cleared. */
   running: boolean
+  /** The app's old name, while the app it replaced is still installed or open: the legacy folders are in use. */
+  legacyInUse: string | null
 }
 export const dataReport = (id: string) => invoke<DataReport>('data_report', { id })
 /** Returns bytes freed. */

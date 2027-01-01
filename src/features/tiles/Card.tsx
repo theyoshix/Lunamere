@@ -3,7 +3,7 @@
 //   frame    the inner border
 //   edge     a holographic rim
 //   figure   the cut-out character or emblem, which can break out above the card
-//   front    what hangs in front of the figure: Notepad Omega's screens, Inkwell's ink
+//   front    what hangs in front of the figure: Tenelux's screens, Inkwell's ink
 //   face     status, name, tagline (or, on the back, the app's details)
 //   glare    light that follows the pointer
 // The card tilts toward the pointer and its layers sit at different depths,
@@ -26,7 +26,7 @@ import type { AppEntry } from './apps'
 import styles from './Card.module.css'
 import { hasEgg, rollEgg } from './eggs'
 import { FairyLights, RisingInk } from './InkwellScene'
-import { OmegaScreens } from './OmegaScreens'
+import { TeneluxScreens } from './TeneluxScreens'
 import type { CardPointer } from './useCardPointer'
 
 /** What the back of the card shows. */
@@ -210,7 +210,7 @@ export function Card({
           </div>
         )}
 
-        {app.art.front === 'omegaScreens' && !back && <OmegaScreens />}
+        {app.art.front === 'teneluxScreens' && !back && <TeneluxScreens />}
         {app.art.front === 'risingInk' && !back && <RisingInk />}
 
         {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} hasFigure={!!figure} />}

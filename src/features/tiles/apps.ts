@@ -40,7 +40,7 @@ export interface TileArt {
     breakFrom?: string
   }
   /** Something that hangs in front of the figure, behind the text. */
-  front?: 'omegaScreens' | 'risingInk'
+  front?: 'teneluxScreens' | 'risingInk'
   /** Lights that twinkle on the backdrop, behind the figure. */
   lights?: 'fairyLights'
   foil: Foil
@@ -92,20 +92,20 @@ export const APPS: AppEntry[] = [
     },
   },
   {
-    id: 'notepad-omega',
-    name: 'Notepad Omega',
+    id: 'tenelux',
+    name: 'Tenelux',
     tagline: 'The editor that does everything',
     size: 'wide',
     accent: '#22d3ee',
-    // Omega's cyan and magenta, and the gold of the Ω.
+    // Its screens' cyan and magenta, and the gold of the light on its wall.
     palette: ['#22d3ee', '#e879f9', '#f5b82e'],
     effect: 'hexShield',
     number: 2,
     art: {
       // Its room at 2 a.m., painted for the card.
-      backdrop: "url('/tiles/notepad-omega/room.svg') center bottom / cover no-repeat #0b0812",
-      figure: { src: '/tiles/notepad-omega/figure.webp', pose: 'scene' },
-      front: 'omegaScreens',
+      backdrop: "url('/tiles/tenelux/room.svg') center bottom / cover no-repeat #0b0812",
+      figure: { src: '/tiles/tenelux/figure.webp', pose: 'scene' },
+      front: 'teneluxScreens',
       foil: 'hex',
     },
   },

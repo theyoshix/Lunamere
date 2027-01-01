@@ -2,8 +2,8 @@
 //! deleting it. Only folders listed in the catalog are ever touched, each
 //! exactly one level inside %APPDATA% or %LOCALAPPDATA%.
 //!
-//! Deleting goes in two parts. Disposable things (WebView2's caches, Omega's
-//! downloaded runtimes) are deleted outright: they'd only fill the Recycle
+//! Deleting goes in two parts. Disposable things (WebView2's caches, Tenelux's
+//! downloaded language servers) are deleted outright: they'd only fill the Recycle
 //! Bin, and the app rebuilds or re-downloads them. Everything else goes to
 //! the Recycle Bin, so a wrong click can be undone.
 
@@ -20,6 +20,7 @@ const CACHE_NAMES: &[&str] = &[
     "Cache",
     "Code Cache",
     "GPUCache",
+    "GPUPersistentCache",
     "GrShaderCache",
     "ShaderCache",
     "GraphiteDawnCache",
@@ -29,8 +30,8 @@ const CACHE_NAMES: &[&str] = &[
     "extensions_crx_cache",
     "Crashpad",
 ];
-/// Downloaded tools the app fetches again when needed (Omega's language
-/// runtimes), directly inside a data folder.
+/// Downloaded tools the app fetches again when needed (Tenelux's language
+/// servers), directly inside a data folder.
 const REDOWNLOADABLE: &[&str] = &["runtimes"];
 
 fn base_dir(app: &AppHandle, base: Base) -> Option<PathBuf> {
@@ -75,6 +76,9 @@ pub struct Report {
     folders: Vec<Folder>,
     /// The app (or a copy of it) is open: nothing can be cleared.
     running: bool,
+    /// The app's old name, while the app it replaced is still installed or
+    /// open: the legacy folders are in use, and can't be cleared.
+    legacy_in_use: Option<&'static str>,
 }
 
 pub fn report(app: &AppHandle, entry: &CatalogEntry) -> Report {
@@ -94,12 +98,23 @@ pub fn report(app: &AppHandle, entry: &CatalogEntry) -> Report {
         })
         .collect();
     folders.sort_by_key(|f| f.legacy);
-    Report { folders, running: is_open(entry) }
+    Report { folders, running: is_open(entry), legacy_in_use: legacy_in_use(entry) }
 }
 
 /// By exe name, not path: a copy run from anywhere still uses this data.
 pub fn is_open(entry: &CatalogEntry) -> bool {
-    super::process::snapshot().iter().any(|p| p.name.eq_ignore_ascii_case(entry.exe_name))
+    exe_open(entry.exe_name)
+}
+
+fn exe_open(name: &str) -> bool {
+    super::process::snapshot().iter().any(|p| p.name.eq_ignore_ascii_case(name))
+}
+
+/// The old app still uses the legacy folders while it's installed, or running
+/// from anywhere.
+fn legacy_in_use(entry: &CatalogEntry) -> Option<&'static str> {
+    let old = entry.formerly.as_ref()?;
+    (super::detect::installed(old.product_name).is_some() || exe_open(old.exe_name)).then_some(old.product_name)
 }
 
 /// Deletes the caches of the app's current folders. Returns bytes freed.
@@ -120,6 +135,9 @@ pub fn clear_cache(app: &AppHandle, entry: &CatalogEntry) -> Result<u64, String>
 /// Recycle Bin. `legacy` picks the old-version folders instead of the current.
 pub fn delete(app: &AppHandle, entry: &CatalogEntry, legacy: bool) -> Result<u64, String> {
     refuse_if_open(entry)?;
+    if let Some(old) = legacy.then(|| legacy_in_use(entry)).flatten() {
+        return Err(format!("{old} is still on this PC and uses this data. Uninstall it first."));
+    }
     let mut freed = 0;
     let mut failed = Vec::new();
     for dir in entry.data.iter().filter(|d| d.legacy == legacy) {
@@ -226,7 +244,7 @@ mod tests {
     #[test]
     fn only_plain_names() {
         let base = Path::new(r"C:\Users\x\AppData\Roaming");
-        assert_eq!(join_plain(base, "NotepadOmega"), Some(base.join("NotepadOmega")));
+        assert_eq!(join_plain(base, "Lunamere.Tenelux"), Some(base.join("Lunamere.Tenelux")));
         for bad in ["", ".", "..", "...", r"..\Local", "a/b", r"a\b", "C:", r"C:\Windows"] {
             assert_eq!(join_plain(base, bad), None, "{bad:?} must be refused");
         }
@@ -243,13 +261,14 @@ mod tests {
         file(r"EBWebView\Default\Cache\Cache_Data\data_0", 4000);
         file(r"EBWebView\Default\Code Cache\js\index", 3000);
         file(r"EBWebView\GrShaderCache\data_1", 2000);
+        file(r"EBWebView\GPUPersistentCache\data_2", 1000);
         file(r"EBWebView\Default\Local Storage\leveldb\000003.log", 500);
         file(r"EBWebView\Default\IndexedDB\x.leveldb\CURRENT", 100);
         file(r"runtimes\node\node.exe", 7000);
         file("config.toml", 50);
 
         let freed: u64 = disposables(&root).iter().map(|d| remove_counted(d)).sum();
-        assert_eq!(freed, 4000 + 3000 + 2000 + 7000);
+        assert_eq!(freed, 4000 + 3000 + 2000 + 1000 + 7000);
         assert!(root.join(r"EBWebView\Default\Local Storage\leveldb\000003.log").exists());
         assert!(root.join(r"EBWebView\Default\IndexedDB\x.leveldb\CURRENT").exists());
         assert!(root.join("config.toml").exists());

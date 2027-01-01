@@ -1,6 +1,6 @@
 // Launching an app: a burst of its colour expands from its card until it
 // fills the window, then clears, as if the hub opens into the app. An app
-// with its own effect launches through that instead (Omega's hex shield
+// with its own effect launches through that instead (Tenelux's hex shield
 // tessellating over the window, Inkwell's ink flooding it). Under reduced
 // motion it's a brief tint of the whole window instead.
 import { motion, useReducedMotionConfig } from 'motion/react'

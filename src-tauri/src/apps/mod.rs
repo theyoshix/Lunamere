@@ -8,6 +8,7 @@ mod detect;
 mod install;
 pub mod location;
 mod process;
+pub mod temp_installers;
 mod window;
 
 use serde::Serialize;

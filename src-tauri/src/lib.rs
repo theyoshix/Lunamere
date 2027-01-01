@@ -109,6 +109,7 @@ pub fn run() {
             app.manage(SettingsState(Mutex::new(loaded)));
             app.manage(apps::load(&handle));
             apps::watch(handle.clone());
+            apps::temp_installers::clear_old();
             app.manage(hub_update::HubUpdateState::default());
             hub_update::watch(handle.clone());
 

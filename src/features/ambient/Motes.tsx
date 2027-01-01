@@ -7,7 +7,7 @@
 // (repainted when the room's colour changes). Its sway and twinkle run on
 // the room's own clock, so after alt-tabbing they carry on where they were.
 //
-// While Omega's hex shield is up they turn into small spinning hexes, sparks
+// While Tenelux's hex shield is up they turn into small spinning hexes, sparks
 // coming off the shield. While Inkwell's ink is in the room they slow, turn,
 // and sink as drops of ink.
 import { useEffect, useRef } from 'react'
