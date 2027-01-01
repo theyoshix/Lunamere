@@ -48,6 +48,22 @@ dragons, and the whole room changes color to match the app you're pointing at.
       <p><a href="https://github.com/theyoshix/Nocturne">Source</a> · <a href="https://github.com/theyoshix/Nocturne/releases">Releases</a></p>
     </td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/vis-anima.webp" alt="Lunaris in plaid pajamas on a mossy stone, her rig drawn over her in glowing lines, reaching for a small blue wisp" width="220"></td>
+    <td>
+      <h3>Vis Anima</h3>
+      <p>Rig a 2D character once, from a layered PSD, and bring it to life in any app. It blinks, breathes and talks, and an AI can drive its expressions and gestures.</p>
+      <p><a href="https://github.com/theyoshix/vis-anima">Source</a> · <a href="https://github.com/theyoshix/vis-anima/releases">Releases</a></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/vis-anima-animation-studio.webp" alt="Three panes of glass underwater, each with a pixel Lunaris: the frame, the painting made from it, and the finished dots" width="320"></td>
+    <td>
+      <h3>Vis Anima Animation Studio</h3>
+      <p>New outfits and frames for pixel sprites: paint them, turn the paintings into clean dots, and animate them.</p>
+      <p><i>Coming soon</i></p>
+    </td>
+  </tr>
 </table>
 
 ## What Lunamere does
@@ -55,7 +71,7 @@ dragons, and the whole room changes color to match the app you're pointing at.
 - **Installs your apps.** Click a card, and it gets that app from its own GitHub releases and checks the signature before running anything.
 - **Opens your apps,** or switches to one that's already running.
 - **Uninstalls cleanly.** You see what data an app keeps on your PC, and you choose whether it goes too.
-- **Stays out of the way.** The apps update themselves. Lunamere only updates itself, and only when you click.
+- **Stays out of the way.** Most apps update themselves. Lunamere updates itself and Vis Anima, and only when you click.
 - **Calms down if you ask.** Reduced motion is in the settings, or it can follow Windows.
 
 Lunaris has been known to change when you're not looking. Try turning a card over.
