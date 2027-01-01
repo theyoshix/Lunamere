@@ -8,7 +8,6 @@
   overflow: hidden;
   border-radius: var(--r);
   perspective: 120cqh;
-  transform: translateZ(44px);
   pointer-events: none;
 }
 .pane {

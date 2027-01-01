@@ -30,7 +30,6 @@
 /* --- Rising ink: in front of the figure, behind the text --- */
 .ink {
   border-radius: var(--r);
-  transform: translateZ(44px);
 }
 .stream {
   fill: none;

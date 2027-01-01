@@ -1,14 +1,16 @@
 // A tile as a collectable card. Layers, back to front:
-//   clip     backdrop art, foil, install fill, scanlines (clipped to the card)
-//   frame    the inner border
-//   edge     a holographic rim
+//   base     backdrop art, foil, install fill, scanlines (clipped to the card),
+//            with the inner border and the holographic rim on top
 //   figure   the cut-out character or emblem, which can break out above the card
 //   front    what hangs in front of the figure: Tenelux's screens, Inkwell's ink
-//   face     status, name, tagline (or, on the back, the app's details)
-//   glare    light that follows the pointer
-// The card tilts toward the pointer and its layers sit at different depths,
-// so they shift against each other. With reduced motion the card stays flat,
-// but the foil and glare still follow the pointer: it looks alive while still.
+//   face     status, name, tagline (or, on the back, the app's details), under
+//            light that follows the pointer
+// The GPU keeps each of these as a picture the size of the card, and at 4K
+// that adds up: past its limit, parts of cards blink out as they move. A
+// translateZ or will-change on something here makes one more of them.
+//
+// The card tilts toward the pointer as one piece. With reduced motion it stays
+// flat, but the foil and glare still follow the pointer: it looks alive while still.
 // At rest, the figure breathes and a glint crosses the card now and then.
 //
 // The app's state shows on the card: installing fills it with the app's
@@ -198,18 +200,20 @@ export function Card({
   return (
     <motion.div ref={scope} className={styles.card} style={style as never} data-state={status.kind}>
       <div ref={flipper} className={styles.flipper}>
-        <div className={styles.clip}>
-          <div className={styles.backdrop} style={{ background: app.art.backdrop }} data-back={back || undefined} />
-          <div className={styles.foil} data-foil={app.art.foil} />
-          {app.art.lights === 'fairyLights' && !back && <FairyLights />}
-          {(status.kind === 'installing' || status.kind === 'updating') && <InstallFill />}
-          {status.kind === 'uninstalling' && <InstallFill draining />}
-          <div className={styles.scan} />
-          <div className={styles.glint} />
-          {burst > 0 && <div key={burst} className={styles.flash} />}
+        <div className={styles.base}>
+          <div className={styles.clip}>
+            <div className={styles.backdrop} style={{ background: app.art.backdrop }} data-back={back || undefined} />
+            <div className={styles.foil} data-foil={app.art.foil} />
+            {app.art.lights === 'fairyLights' && !back && <FairyLights />}
+            {(status.kind === 'installing' || status.kind === 'updating') && <InstallFill />}
+            {status.kind === 'uninstalling' && <InstallFill draining />}
+            <div className={styles.scan} />
+            <div className={styles.glint} />
+            {burst > 0 && <div key={burst} className={styles.flash} />}
+          </div>
+          <div className={styles.frame} />
+          <div className={styles.edge} />
         </div>
-        <div className={styles.frame} />
-        <div className={styles.edge} />
 
         {figure && !back && (
           <div className={styles.figureClip} data-pose={figure.pose} data-contained={breakOut ? undefined : true}>
@@ -223,8 +227,6 @@ export function Card({
         {app.art.front === 'risingInk' && !back && <RisingInk />}
 
         {shown ? <BackFace app={app} status={status} view={shown} /> : <FrontFace app={app} status={status} pills={pills} hasFigure={!!figure} />}
-
-        <div className={styles.glare} />
       </div>
       {burst > 0 && <div key={burst} className={styles.ring} aria-hidden />}
     </motion.div>
@@ -243,6 +245,7 @@ function FrontFace({ app, status, pills, hasFigure }: { app: CardLook; status: A
         </span>
         <span className={styles.tagline}>{app.tagline}</span>
       </div>
+      <div className={styles.glare} />
     </div>
   )
 }
@@ -363,6 +366,7 @@ function BackFace({ app, status, view }: { app: CardLook; status: AppStatus; vie
         </dl>
         <span className={styles.backHint}>{status.kind === 'running' ? 'Click to switch to it' : 'Click to launch'}</span>
       </div>
+      <div className={styles.glare} />
     </div>
   )
 }

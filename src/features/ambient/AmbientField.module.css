@@ -14,16 +14,14 @@
   inset: 0;
 }
 
-/* Drifting colour in the lit app's palette. */
+/* Drifting colour in the lit app's palette: a tiny picture, stretched, like the two below (Soft in AmbientField.tsx). */
 .drift {
   position: absolute;
-  inset: -30%;
+  left: -30%;
+  top: -30%;
+  width: 160%;
+  height: 160%;
   opacity: var(--bg-field-opacity);
-  background:
-    radial-gradient(40% 35% at 20% 25%, var(--a), transparent 70%),
-    radial-gradient(35% 40% at 80% 30%, var(--b), transparent 70%),
-    radial-gradient(45% 40% at 50% 85%, var(--c), transparent 70%);
-  filter: blur(40px);
   animation: drift 26s ease-in-out infinite alternate;
 }
 @keyframes drift {
@@ -36,9 +34,9 @@
 .tint {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, transparent), transparent 45%),
-    radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--a) 20%, transparent), transparent 70%);
+  width: 100%;
+  height: 100%;
+  opacity: 0.2;
 }
 
 /* The card's light on the floor below it. Positioned by transform (Card's
@@ -49,9 +47,6 @@
   top: 0;
   width: 72vmax;
   height: 34vmax;
-  border-radius: 50%;
-  background:
-    radial-gradient(closest-side, color-mix(in srgb, var(--a) 70%, transparent), color-mix(in srgb, var(--b) 22%, transparent) 55%, transparent);
   mix-blend-mode: screen;
 }
 

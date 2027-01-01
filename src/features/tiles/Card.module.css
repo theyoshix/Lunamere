@@ -14,15 +14,21 @@
   container: card / size;
 }
 
-/* Holds every layer, so the card can turn over (Card.tsx animates it). */
+/* Holds every layer, so the card can turn over (Card.tsx animates it). The
+   layers lie flat in it: see the note on memory there. */
 .flipper {
   position: absolute;
   inset: 0;
   border-radius: var(--r);
-  transform-style: preserve-3d;
 }
 
-/* --- Back: art, foil, scanlines --- */
+/* --- Back: art, foil, scanlines, and the lines around them --- */
+.base {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  border-radius: var(--r);
+}
 .clip {
   position: absolute;
   inset: 0;
@@ -165,7 +171,6 @@
   box-shadow:
     inset 0 0 0 1px rgb(0 0 0 / 0.35),
     inset 0 0 40px color-mix(in srgb, var(--tile-accent) 22%, transparent);
-  transform: translateZ(8px);
   pointer-events: none;
 }
 
@@ -178,7 +183,6 @@
   background: conic-gradient(from var(--angle), hsl(330 100% 70%), hsl(50 100% 65%), hsl(160 100% 60%), hsl(200 100% 65%), hsl(270 100% 72%), hsl(330 100% 70%));
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   opacity: calc(0.35 + var(--hyp, 0) * 0.5);
-  transform: translateZ(2px);
   pointer-events: none;
 }
 
@@ -190,7 +194,6 @@
   position: absolute;
   inset: 0;
   clip-path: inset(-40% 0 0 0 round 0 0 var(--r) var(--r));
-  transform: translateZ(34px);
   pointer-events: none;
 }
 /* Above the card's edge, only the part right of --break-from shows (apps.ts). */
@@ -261,7 +264,6 @@
   inset: 0;
   container-type: size;
   border-radius: var(--r);
-  transform: translateZ(52px);
   pointer-events: none;
 }
 /* Shade behind the text, so it reads over any art. */
@@ -363,9 +365,7 @@
   inset: 0;
   border-radius: var(--r);
   background: radial-gradient(farthest-corner circle at var(--px) var(--py), rgb(255 255 255 / 0.3) 0%, rgb(255 255 255 / 0.08) 25%, transparent 55%);
-  mix-blend-mode: screen;
   opacity: calc(0.5 + var(--hyp, 0) * 0.5);
-  transform: translateZ(60px);
   pointer-events: none;
 }
 
